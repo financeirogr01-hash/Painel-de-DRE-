@@ -999,6 +999,7 @@
   .c1-ban{margin-top:10px; padding:10px 14px; border-radius:10px; background:color-mix(in srgb, var(--accent) 22%, var(--surface)); font-size:13px;} .c1-ban b{font-size:17px;} .c1-ban small{display:block; font-size:11.5px; color:var(--ink-2); margin-top:2px;}
   #fatAnoPanel{position:fixed; z-index:80; overflow:auto; border-radius:16px; box-shadow:0 18px 50px rgba(0,0,0,.55); animation:lvPop .16s ease-out;}
   #fatAnoPanel .lv-card{margin:0;}
+  .kpi-lnk{cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px;} .kpi-lnk span{font-size:11px; font-weight:700; color:var(--accent); margin-left:4px;}
   .pc-box, .pc-note{display:none;}
   body.mes-parcial #dgCard .dg-movfin, body.mes-parcial #dgCard .dg-det{display:none !important;}
   body.mes-parcial .pc-box{display:block;} body.mes-parcial .pc-note{display:block; margin:14px 0;}
@@ -3131,13 +3132,33 @@
       '<div class="kpi-desp">melhor resultado: <b>'+best.b+'</b></div>'+
       '<div class="kpi-hint">'+(kpiPopOpen==='cmp' ? 'Fechar ▴' : 'Ver marcas e escolher a loja ▾')+'</div></div>';
   }
+  // planilha de metas do CMV por loja: realizado x meta de 30% do faturamento bruto
+  function cmvLojasHtml(s, m){
+    var meta = SIG.cmv.g, lojas = scopeStores(s).filter(function(t){ return scopeHasData(t, m); });
+    var L = lojas.map(function(t){ var v = dgCalc(t, m, false).v, rb = v.rb; if(!(rb>0)) return null; var cmv = -(v.cmv||0), p = cmv/rb*100, dif = cmv - meta/100*rb;
+      var pp = null; if(m>0 && scopeHasData(t, m-1)){ var vp = dgCalc(t, m-1, prevNoEst(m)).v; if(vp.rb>0) pp = -(vp.cmv||0)/vp.rb*100; }
+      return {t:t, rb:rb, cmv:cmv, p:p, dif:dif, pp:pp}; }).filter(Boolean).sort(function(a, b){ return b.dif - a.dif; });
+    var acima = L.filter(function(x){ return x.dif>0; }), abaixo = L.filter(function(x){ return x.dif<=0; });
+    var sA = acima.reduce(function(a, x){ return a + x.dif; }, 0), sB = abaixo.reduce(function(a, x){ return a + x.dif; }, 0);
+    var T = L.reduce(function(a, x){ a.rb += x.rb; a.cmv += x.cmv; return a; }, {rb:0, cmv:0}), tP = T.rb ? T.cmv/T.rb*100 : 0, tD = T.cmv - meta/100*T.rb;
+    var sg = function(x){ return '<b class="'+(x>0?'pz-dn':'pz-up')+'">'+(x>0?'+':'−')+brl0(Math.abs(x))+'</b>'; };
+    var h = '<div class="pz-t">CMV por loja x meta de '+meta+'% · '+scopeName(s)+' · '+periodName(m)+'</div>'+
+      '<div class="lt-res" style="margin:4px 0 10px;"><span><b>'+acima.length+'</b> de '+L.length+' lojas acima da meta, somando '+sg(sA)+'</span>'+(abaixo.length ? '<span>'+abaixo.length+' abaixo, compensando '+sg(sB)+'</span>' : '')+'<span>resultado '+sg(tD)+'</span><small>Dono: '+LEIT_DONO.cmv+'</small></div>';
+    h += '<div class="table-scroll"><table class="cl-table"><thead><tr><th>Loja</th><th class="num">Faturamento bruto</th><th class="num">CMV R$</th><th class="num">CMV %</th><th class="num">Meta</th><th class="num">Diferença (pp)</th><th class="num">Diferença R$</th>'+(m>0 ? '<th class="num">CMV % '+VOXEL_MONTH_LABELS[m-1].toLowerCase()+'</th>' : '')+'</tr></thead><tbody>'+
+      L.map(function(x){ var d = x.p - meta; return '<tr><td><b>'+clEsc(x.t)+'</b> <span style="color:'+(d>0?'var(--critical)':'var(--good)')+';font-size:10px;">●</span></td><td class="num tabular">'+brl0(x.rb)+'</td><td class="num tabular">'+brl0(x.cmv)+'</td><td class="num tabular"><b class="'+(d>0?'pz-dn':'pz-up')+'">'+fmt2.format(x.p)+'%</b></td><td class="num tabular">'+meta+'%</td><td class="num tabular">'+(d>0?'+':'−')+fmt1.format(Math.abs(d))+' pp</td><td class="num tabular">'+sg(x.dif)+'</td>'+(m>0 ? '<td class="num tabular">'+(x.pp===null ? '—' : fmt2.format(x.pp)+'%')+'</td>' : '')+'</tr>'; }).join('')+
+      (L.length>1 ? '<tr style="font-weight:800;"><td>Total</td><td class="num tabular">'+brl0(T.rb)+'</td><td class="num tabular">'+brl0(T.cmv)+'</td><td class="num tabular">'+fmt2.format(tP)+'%</td><td class="num tabular">'+meta+'%</td><td class="num tabular">'+(tP>meta?'+':'−')+fmt1.format(Math.abs(tP-meta))+' pp</td><td class="num tabular">'+sg(tD)+'</td>'+(m>0 ? '<td></td>' : '')+'</tr>' : '')+
+      '</tbody></table></div><p class="chart-note" style="margin-top:6px;">Diferença R$ = CMV da loja − '+meta+'% do faturamento bruto da loja. Positivo = gastou acima da meta. CMV pela DRE gerencial'+(mesParcial(m) ? ' (novembro: apuração do CMV, estoque inicial + compras − estoque final)' : '')+'.</p>';
+    return h;
+  }
   function kpiPopPos(){
     var pn = document.getElementById('kpiPop'); if(!pn) return;
     var cd = kpiPopOpen ? document.querySelector('[data-kpop="'+kpiPopOpen+'"]') : null;
     if(!kpiPopOpen || !cd){ pn.hidden = true; pn.innerHTML = ''; return; }
     if(pn.parentNode!==document.body) document.body.appendChild(pn);
     var s = fState.scope, m = fState.month;
-    if(kpiPopOpen==='leit'){
+    if(kpiPopOpen==='cmvl'){
+      pn.innerHTML = '<div class="card lv-card"><button type="button" class="lv-x" data-kpclose aria-label="Fechar">✕</button>'+cmvLojasHtml(s, m)+'</div>';
+    } else if(kpiPopOpen==='leit'){
       pn.innerHTML = '<div class="card lv-card"><button type="button" class="lv-x" data-kpclose aria-label="Fechar">✕</button><div id="leitPopBody"></div></div>';
       renderLeitura(s, m, 'leitPopBody', true);
     } else {
@@ -3146,7 +3167,7 @@
     }
     pn.hidden = false;
     var rc = cd.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, w = Math.min(kpiPopOpen==='leit' ? 1000 : 900, vw - 32);
-    var left = Math.max(16, Math.min(rc.left - 200, vw - w - 16)), top = rc.bottom + 8;
+    var left = Math.max(16, Math.min(rc.left - 200, vw - w - 16)), top = rc.bottom + 8;   // (cmvl abre logo abaixo do card)
     if(vh - top < 360) top = Math.max(16, vh - Math.min(720, vh - 32) - 16);
     pn.style.left = left+'px'; pn.style.top = top+'px'; pn.style.width = w+'px'; pn.style.maxHeight = (vh - top - 16)+'px';
   }
@@ -3411,7 +3432,7 @@
       var chip = cls==='sig-good' ? 'good' : (cls==='sig-warn' || cls==='sig-orange' ? 'warning' : 'critical');
       html += kpiCard(it[1], fmt1.format(p)+'%', cor,
         'meta ≤'+fmt1.format(d.g)+'% · % sobre '+(d.base==='fb' ? 'o faturamento bruto' : 'a receita líquida gerencial')+kpiAltHtml(k, p, SM, SP, m)+(pp!==null ? vsPrevHtml(p, pp, 'low', 'pp', m, fmt1.format(pp)+'%') : '')+
-        '<div class="kpi-desp">'+it[2]+brl0(rs).replace('R$ ','')+'</div>'+(SM.rbB>0 ? '<div class="kpi-desp" style="font-weight:700;color:'+(dif>0?'var(--critical)':'var(--good)')+';">'+brl0(Math.abs(dif)/100*SM.rbB)+(dif>0?' acima':' abaixo')+' da meta de '+fmt1.format(d.g)+'%</div>' : ''),
+        '<div class="kpi-desp">'+it[2]+brl0(rs).replace('R$ ','')+'</div>'+(SM.rbB>0 ? (k==='cmv' ? '<div class="kpi-desp kpi-lnk" data-kpop="cmvl" role="button" tabindex="0" aria-expanded="'+(kpiPopOpen==='cmvl')+'" aria-controls="kpiPop" title="Ver quais lojas passaram da meta" style="font-weight:700;color:'+(dif>0?'var(--critical)':'var(--good)')+';">'+brl0(Math.abs(dif)/100*SM.rbB)+(dif>0?' acima':' abaixo')+' da meta de '+fmt1.format(d.g)+'% <span>'+(kpiPopOpen==='cmvl' ? 'fechar ▴' : 'ver por loja ▾')+'</span></div>' : '<div class="kpi-desp" style="font-weight:700;color:'+(dif>0?'var(--critical)':'var(--good)')+';">'+brl0(Math.abs(dif)/100*SM.rbB)+(dif>0?' acima':' abaixo')+' da meta de '+fmt1.format(d.g)+'%</div>') : ''),
         '<div class="kpi-dono">Dono: '+donoDe(k)+'</div>'+'<span class="chip '+chip+'">'+(dif>0.05 ? '+'+fmt1.format(dif)+'pp acima da meta' : (dif< -0.05 ? '−'+fmt1.format(-dif)+'pp abaixo da meta' : 'na meta'))+'</span><div class="kpi-hint">Ver na DRE gerencial ↓</div>')
         .replace('<div class="card kpi">', '<div class="card kpi kpi-click" data-dgo="'+k+'" role="button" tabindex="0" style="--kc:'+d.color+';" title="Ver '+it[1]+' na DRE gerencial">');
     });
@@ -5067,8 +5088,8 @@
     var y = blockH > avail - 24 ? top - barH - 12 : top - barH - Math.max(12, (avail - blockH)/2);
     window.scrollTo({top: Math.max(0, y), behavior: 'smooth'});
   }
-  document.addEventListener('click', function(e){ var el = e.target.closest && e.target.closest('[data-dgo]'); if(el) goToDgLine(el.getAttribute('data-dgo')); });
-  document.addEventListener('keydown', function(e){ if(e.key!=='Enter' && e.key!==' ') return; if(e.target.closest && e.target.closest('[data-sigb]')) return; var el = e.target.closest && e.target.closest('[data-dgo]'); if(el){ e.preventDefault(); goToDgLine(el.getAttribute('data-dgo')); } });
+  document.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('[data-kpop]')) return; var el = e.target.closest && e.target.closest('[data-dgo]'); if(el) goToDgLine(el.getAttribute('data-dgo')); });
+  document.addEventListener('keydown', function(e){ if(e.key!=='Enter' && e.key!==' ') return; if(e.target.closest && e.target.closest('[data-sigb]')) return; if(e.target.closest && e.target.closest('[data-kpop]')) return; var el = e.target.closest && e.target.closest('[data-dgo]'); if(el){ e.preventDefault(); goToDgLine(el.getAttribute('data-dgo')); } });
   // ---------------- Mandala de Equilíbrio por Loja ----------------
   // venda mínima = custos fixos operacionais ÷ (margem de contribuição ÷ faturamento bruto)
   var MAND_META = {cmv:33, cmo:25};   // metas da mandala (CMV 33% e CMO 25% sobre o faturamento bruto)

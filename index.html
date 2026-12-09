@@ -1003,7 +1003,7 @@
   body.mes-parcial #dgCard .dg-movfin, body.mes-parcial #dgCard .dg-det{display:none !important;}
   body.mes-parcial .pc-box{display:block;} body.mes-parcial .pc-note{display:block; margin:14px 0;}
   body.mes-parcial #mandala > :not(.pc-note), body.mes-parcial #semanal > :not(.pc-note), body.mes-parcial #voxel > :not(.pc-note), body.mes-parcial #lojas > :not(.pc-note){display:none !important;}
-  body.mes-parcial #resumo .hero-wrap, body.mes-parcial #resumoKpis2, body.mes-parcial #cada100, body.mes-parcial #sigTitle, body.mes-parcial #sigPanel, body.mes-parcial #resumo .sig-legend, body.mes-parcial #difPanel, body.mes-parcial #resumo > .grid.two-col, body.mes-parcial #resumo > .card:not(#dgCard):not(#fatCmp){display:none !important;}
+  .kpi-ag .kpi-value{color:var(--ink-muted) !important; font-size:22px;} .kpi-ag .kpi-sub b{color:var(--warning);}
   .pc-ban{padding:10px 14px; border-radius:10px; background:color-mix(in srgb, var(--warning) 18%, var(--surface)); font-size:13px; margin:6px 0 12px;}
   .pc-kpis{grid-template-columns:repeat(3, minmax(0,1fr)); margin-bottom:12px;} @media (max-width:720px){ .pc-kpis{grid-template-columns:1fr;} }
   #kpiPop{position:fixed; z-index:80; overflow:auto; border-radius:16px; box-shadow:0 18px 50px rgba(0,0,0,.55); animation:lvPop .16s ease-out;} #kpiPop .lv-card{margin:0; padding:14px 16px;} #kpiPop .vx-card{width:100%;}
@@ -1252,7 +1252,6 @@
       <h2 id="resumoTitle">Resumo da rede — Agosto/2026</h2>
     </div>
 
-    <div id="parcialBox" class="pc-box"></div>
     <div class="hero-wrap"><div class="hero-fat" id="heroFat"></div><div class="grid kpi-row" id="resumoKpis"></div></div>
     <div class="loss-panel" id="lossPanelGer" hidden></div>
     <div class="fa-pop" id="fatAnoPanel" hidden></div>
@@ -1280,6 +1279,7 @@
     <div class="card dg-card" id="dgCard"></div>
     <div class="card pz-card" id="fatCmp"></div>
     <div class="card pz-card" id="difPanel"></div>
+    <div class="card pz-card pc-box" id="parcialBox"></div>
 
 
     <div class="grid two-col" style="margin-top:14px;">
@@ -2504,6 +2504,7 @@
     var def = SIG[k], base = M[def.base];
     var v = k==='mc' ? M.mc : (k==='lop' ? M.lop : (k==='cmo' ? M.cmo : (k==='cf' ? M.cfFix : (k==='opex' ? M.opex : M[k]))));   // cf: fixos sem pessoal · opex: despesas operacionais
     if(!base) return null;
+    if(v===null || v===undefined) return null;
     return (v/base*100) || 0;
   }
   function sigClass(k, p){
@@ -2531,6 +2532,8 @@
     if(mm<0 && mm!==-1) return null;
     var R = dgCalc(sc, mm, false); if(R.v.rb===null) return null;
     var g = function(l){ return R.leaf[l]||0; }, v = R.v;
+    if(mesParcial(mm)){ var ng = function(x){ return (x===null || x===undefined) ? null : -x; };
+      return {rbB:v.rb, rlL:null, fb:v.rb, fli:null, flt:null, cmv:ng(v.cmv), cmo:null, opex:null, cfFix:null, roy:ng(v.roy), ded:null, ent:null, desc:null, cartao:null, entregas:null, mc:null, lop:null}; }
     var opex = -DG_OPEX.reduce(function(acc, l){ return acc + g(l); }, 0);
     // tudo sobre a receita líquida (igual à coluna % da DRE gerencial); royalties seguem sobre o faturamento bruto (contrato de 10,5%)
     return {rbB:v.rb, rlL:v.rl, fb:v.rb, fli:v.rl, flt:v.rl, cmv:-(v.cmv||0), cmo:-((v.cmof||0)+(v.cmov||0)), opex:opex, cfFix:-((v.ocu||0)+(v.ope||0)+(v.adm||0)),
@@ -2578,11 +2581,11 @@
           '<div class="sig-rs '+(ok?'ok':'bad')+'">'+rsTxt+'</div>'+(donoDe(k) ? '<div class="sig-dono">Dono: '+donoDe(k)+'</div>' : '')+
           '<div class="sig-foot" style="margin-top:4px;">'+rsTxt+' · '+sigBaseTxt(k)+'</div>';
       } else {
-        body = '<div class="sig-foot"><i class="sig-dot sig-na"></i>sem dados · '+sigMeta(k)+'</div>';
+        body = '<div class="sig-foot"><i class="sig-dot sig-na"></i>'+(mesParcial(m) ? 'aguardando lançamento' : 'sem dados')+' · '+sigMeta(k)+'</div>';
       }
       html += '<div class="sig-card" style="--sig-c:'+d.color+'" data-dgo="'+k+'" role="button" tabindex="0" title="'+d.label+(p!==null ? ': '+fmt1.format(p)+'% · '+(rsTxt||'') : '')+' — clique para ver o detalhamento na DRE gerencial">'+
         '<div class="sig-name"><span class="cat-dot" style="background:'+d.color+'"></span>'+d.label+'</div>'+
-        '<div class="sig-val tabular">'+(p===null?'—':fmt1.format(p)+'%')+' <span style="font-size:11.5px;font-weight:600;color:var(--ink-muted);">realizado</span></div>'+'<div class="sig-base">% s/ '+sigBaseTxt(k)+' · meta na mesma base</div>'+sigBrutoHtml(k, p, M, MP)+
+        '<div class="sig-val tabular">'+(p===null?(mesParcial(m)?'<span style="color:var(--ink-muted);font-size:18px;">aguardando</span>':'—'):fmt1.format(p)+'%')+' <span style="font-size:11.5px;font-weight:600;color:var(--ink-muted);">realizado</span></div>'+'<div class="sig-base">% s/ '+sigBaseTxt(k)+' · meta na mesma base</div>'+sigBrutoHtml(k, p, M, MP)+
         (function(){ if(!M0 || M0===M || p===null) return ''; var p0 = sigPct(k, M0); return (p0===null || Math.abs(p0-p)<0.05) ? '' : estNote(fmt1.format(p0)+'%'); })()+
         (MP && p!==null ? (function(){ var pp = sigPct(k, MP); return pp===null ? '' : vsPrevHtml(p, pp, d.dir, 'pp', m, fmt1.format(pp)+'%'+''); })() : '')+body+'<div class="go-hint">Ver na DRE gerencial ↓</div></div>';
     });
@@ -2981,6 +2984,7 @@
   // Resumo: faturamento em destaque e cartões pela DRE gerencial; cartões pela Voxel acima da DRE Voxel
   function renderResumo(){
     var s = fState.scope, m = fState.month, M0 = storeMetrics(s, m), MP = (m>0 && scopeHasData(s, m-1)) ? prevM(s, m) : null;
+    if(mesParcial(m)){ document.getElementById('resumoTitle').textContent = (s==='Consolidado' ? 'Resumo da rede' : 'Resumo — '+scopeName(s)) + ' · ' + periodName(m); var rbp = dgCalc(s, m, false).v.rb; M0 = rbp>0 ? {fb:rbp, fli:null, desc:null} : null; renderParcial(s, m); }
     renderHero(s, m, M0, MP);
     renderKpiGer(s, m);
     var svS = voxelData.stores, svB = voxelBiggs13Months;
@@ -3054,6 +3058,7 @@
     var box = document.getElementById('difPanel'); if(!box) return;
     var h = difPanelHtml(s, m); box.hidden = !h; if(!h){ box.innerHTML = ''; return; }
     if(difBoxOpen){ box.innerHTML = '<div class="lt-head" id="difBoxBtn" role="button" tabindex="0" aria-expanded="true" style="justify-content:flex-end;margin-bottom:4px;"><span class="lt-ar">recolher ▴</span></div>' + h; return; }
+    if(mesParcial(m)){ difBoxOpen = false; var vq = dgCalc(s, m, false).v, dq = -(vq.cmv||0) - SIG.cmv.g/100*vq.rb; box.innerHTML = '<div class="lt-head"><div><div class="pz-t">De quem é a diferença · '+scopeName(s)+' · '+periodName(m)+'</div><div class="lt-res"><span>CMV <b class="'+(dq>0?'pz-dn':'pz-up')+'">'+(dq>0?'+':'−')+brl0(Math.abs(dq))+'</b> <small>Compras e Operações</small></span><span>CMO <b>aguardando</b> <small>RH e Operações</small></span></div></div></div>'; return; }
     var v = dgCalc(s, m, false).v, rb = v.rb, dV = -(v.cmv||0) - SIG.cmv.g/100*rb, dO = -((v.cmof||0)+(v.cmov||0)) - SIG.cmo.g/100*rb, sg = function(x){ return '<b class="'+(x>0?'pz-dn':'pz-up')+'">'+(x>0?'+':'−')+brl0(Math.abs(x))+'</b>'; };
     box.innerHTML = '<div class="lt-head" id="difBoxBtn" role="button" tabindex="0" aria-expanded="false"><div><div class="pz-t">De quem é a diferença · '+scopeName(s)+' · '+periodName(m)+'</div><div class="lt-res"><span>CMV '+sg(dV)+' <small>Compras e Operações</small></span><span>CMO '+sg(dO)+' <small>RH e Operações</small></span><span>Prime Cost '+sg(dV+dO)+'</span></div></div><span class="lt-ar">abrir por conta e por loja ▾</span></div>';
   }
@@ -3069,6 +3074,7 @@
   var difOpen = false;
   function difCardHtml(s, m){
     if(!scopeHasData(s, m)) return '';
+    if(mesParcial(m)){ var vp = dgCalc(s, m, false).v, dvp = -(vp.cmv||0) - SIG.cmv.g/100*vp.rb; return agCard('De quem é a diferença', 'o CMO para fechar o Prime Cost', '<div class="dc-l"><span>CMV <small>meta '+SIG.cmv.g+'% · Compras e Operações</small></span><b class="'+(dvp>0?'pz-dn':'pz-up')+'">'+(dvp>0?'+':'−')+brl0(Math.abs(dvp))+'</b></div><div class="dc-l"><span>CMO <small>meta '+SIG.cmo.g+'% · RH e Operações</small></span><b>aguardando</b></div>'); }
     var v = dgCalc(s, m, false).v, rb = v.rb; if(!(rb>0)) return '';
     var cmv = -(v.cmv||0), cmo = -((v.cmof||0)+(v.cmov||0)), dV = cmv - SIG.cmv.g/100*rb, dO = cmo - SIG.cmo.g/100*rb, dP = dV + dO;
     var linha = function(nome, d, meta){ return '<div class="dc-l"><span>'+nome+' <small>meta '+meta+'% · '+(nome==='CMV' ? 'Compras e Operações' : 'RH e Operações')+'</small></span><b class="'+(d>0?'pz-dn':'pz-up')+'">'+(d>0?'+':'−')+brl0(Math.abs(d))+'</b></div>'; };
@@ -3101,6 +3107,7 @@
   var kpiPopOpen = null;
   function leituraCardHtml(s, m){
     if(!scopeHasData(s, m)) return '';
+    if(mesParcial(m)) return agCard('Leitura do mês', 'CMO e despesas para a leitura completa');
     var v = dgCalc(s, m, false).v, rb = v.rb; if(!(rb>0)) return '';
     var meta = FAT_META[m] ? scopeStores(s).filter(function(t){ return scopeHasData(t, m); }).reduce(function(a, t){ return a + (FAT_META[m][t]||0); }, 0) : null;
     var pc = -((v.cmv||0)+(v.cmof||0)+(v.cmov||0))/rb*100, sob = v.sob/rb*100;
@@ -3114,6 +3121,7 @@
       '<div class="kpi-hint">'+(kpiPopOpen==='leit' ? 'Fechar ▴' : 'Abrir a leitura ▾')+'</div></div>';
   }
   function cmpCardHtml(s, m){
+    if(mesParcial(m)) return agCard('Comparativo por marca', 'CMO e despesas para a margem de cada marca');
     var mm = m, L = BRANDS.map(function(b){ var M = dgCmpM('Marca:'+b.id, mm); return M ? {b:b.id, M:M} : null; }).filter(Boolean);
     if(!L.length) return '';
     var best = L.slice().sort(function(a, b){ return b.M.pctLop - a.M.pctLop; })[0];
@@ -3169,6 +3177,7 @@
     var box = document.getElementById('cada100'); if(!box) return;
     if(!scopeHasData(s, m)){ box.hidden = true; return; }
     var v = dgCalc(s, m, false).v, rb = v.rb; if(!(rb>0)){ box.hidden = true; return; } box.hidden = false;
+    if(mesParcial(m)){ box.innerHTML = '<div class="c1-head"><div><div class="c1-k">De cada R$ 100 vendidos em '+MONTH_FULL[m].toLowerCase()+', sobrou</div><div class="c1-big" style="color:var(--ink-muted)">aguardando</div></div><div class="c1-cmp"><div>Já lançados: CMV <b>R$ '+fmt2.format(-(v.cmv||0)/rb*100)+'</b> e royalties <b>R$ '+fmt2.format(-(v.roy||0)/rb*100)+'</b> a cada R$ 100<small>Faltam CMO, taxas e deduções, entregas, conta fixa e conta variável.</small></div></div></div>'; return; }
     var G = c100Parts(v), sob = G[5].v, sP = sob/rb*100, mes = m===-1 ? 'no acumulado' : 'em '+MONTH_FULL[m].toLowerCase();
     // comparação com o mês anterior
     var cmp = '';
@@ -3301,7 +3310,11 @@
   }
   document.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('#leituraBtn')){ leituraOpen = !leituraOpen; renderLeitura(fState.scope, fState.month); } });
   document.addEventListener('keydown', function(e){ if((e.key==='Enter' || e.key===' ') && e.target.id==='leituraBtn'){ e.preventDefault(); e.target.click(); } });
+  function agCard(label, falta, extra){
+    return '<div class="card kpi kpi-ag"><div class="kpi-label">'+label+'</div><div class="kpi-value tabular">aguardando</div><div class="kpi-sub"><b>●</b> '+periodName(fState.month)+': falta lançar '+falta+'</div>'+(extra||'')+'</div>';
+  }
   function contaVarCard(s, m){
+    if(mesParcial(m)) return agCard('Conta variável', 'manutenção, segurança, endomarketing e demais', '<div class="kpi-dono">Dono: '+LEIT_DONO['var']+'</div>');
     var R = dgCalc(s, m, false), rb = R.v.rb; if(!(rb>0)) return '';
     var tot = 0, linhas = DG_VAR_GR.map(function(g){ var v = -g[1].reduce(function(a, l){ return a + (R.leaf[l]||0); }, 0); tot += v; return [g[0], v]; });
     var jur = -(R.leaf['Ações trabalhistas']||0);
@@ -3380,6 +3393,7 @@
     function pcG(x){ if(!x || !(x.v.rb>0) || !(x.v.rl>0)) return null; var cmv = -(x.v.cmv||0), cmo = -((x.v.cmof||0)+(x.v.cmov||0)), b = x.v.rb, l = x.v.rl;
       return {rb:b, cmv:cmv, cmo:cmo, cmvP:cmv/b*100, cmoP:cmo/b*100, pc:(cmv+cmo)/b*100, cmvL:cmv/l*100, cmoL:cmo/l*100, pcL:(cmv+cmo)/l*100}; }   // destaque sobre o bruto
     var P = pcG(cur), PP = pcG(prev);
+    if(!P && mesParcial(m)) html += agCard((s==='Consolidado' ? 'Prime Cost da rede' : 'Prime Cost')+' (CMV + CMO)', 'o CMO (folha e free) · CMV já lançado: '+fmt1.format(-(cur.v.cmv||0)/rb*100)+'%', '<div class="kpi-sub">meta ≤'+PC_META+'% · % sobre o faturamento bruto</div><div class="kpi-dono">Dono: '+LEIT_DONO.pc+'</div>');
     if(P){
       var cl = pcCls(P.pc), dpc = P.pc - PC_META;
       html += kpiCard((s==='Consolidado' ? 'Prime Cost da rede' : 'Prime Cost')+' (CMV + CMO)', fmt1.format(P.pc)+'%', pcColor(P.pc),
@@ -3391,7 +3405,7 @@
     // 4–6) CMV, CMO e custos fixos pela DRE gerencial (mesma base e metas do sinaleiro); clique leva à linha da DRE gerencial
     var SM = dgSigM(s, m), SP = temPrev ? dgSigM(s, m-1) : null;
     [['cmv','CMV','CMV R$ '], ['cmo','CMO (equipe fixa + Free)','sem os encargos da parte da empresa · CMO R$ '], ['cf','Conta fixa','aluguel, energia, gás, limpeza, telefonia, sistemas, contabilidade · R$ ']].forEach(function(it){
-      var k = it[0], d = SIG[k], p = sigPct(k, SM); if(p===null) return;
+      var k = it[0], d = SIG[k], p = sigPct(k, SM); if(p===null){ if(mesParcial(m)) html += agCard(it[1], k==='cmo' ? 'folha e free' : 'aluguel, energia, gás, limpeza, telefonia, sistemas e contabilidade', '<div class="kpi-sub">meta ≤'+fmt1.format(d.g)+'% · % sobre o faturamento bruto</div><div class="kpi-dono">Dono: '+donoDe(k)+'</div>'); return; }
       var pp = SP ? sigPct(k, SP) : null, cls = sigClass(k, p), dif = p - d.g, rs = k==='cf' ? SM.cfFix : SM[k];
       var cor = cls==='sig-good' ? 'var(--good)' : (cls==='sig-warn' ? 'var(--warning)' : (cls==='sig-orange' ? '#ff8a3d' : 'var(--critical)'));
       var chip = cls==='sig-good' ? 'good' : (cls==='sig-warn' || cls==='sig-orange' ? 'warning' : 'critical');
@@ -4965,18 +4979,18 @@
     var nome = s==='Consolidado' ? 'Faturamento da rede' : (isBrandScope(s) ? 'Faturamento da marca' : 'Faturamento da loja');
     var lojasN = scopeStores(s).filter(function(t){ return scopeHasData(t, m); }).length;
     box.innerHTML = '<canvas class="hero-cv" aria-hidden="true"></canvas>'+
-      '<div class="txt"><div class="lbl">'+nome+'</div><div class="val tabular">'+brl0(M.fb)+'</div>'+
+      '<div class="txt"><div class="lbl">'+nome+'</div><div class="val tabular">R$ '+fmt2.format(M.fb)+'</div>'+
       '<div class="sub">'+periodName(m)+(p!==null ? ' · <b class="'+(p>=0?'up':'dn')+'">'+(p>=0?'▲ ':'▼ ')+fmt1.format(Math.abs(p))+'%</b> vs '+VOXEL_MONTH_LABELS[m-1].toLowerCase() : '')+'</div>'+
       '<div class="hint">clique para ver o detalhe</div></div>';
     box.setAttribute('tabindex','0');
-    var rows = [['Faturamento líquido de itens', brl0(M.fli)], ['Descontos concedidos', brl0(-M.desc)+' · '+fmt1.format(M.desc/M.fb*100)+'%']];
-    if(MP) rows.push(['Faturamento líquido · mês anterior', brl0(MP.fli)+' <span class="'+(M.fli>=MP.fli?'up':'dn')+'">'+pv2(M.fli, MP.fli)+'</span>']);
+    var rows = M.fli===null ? [] : [['Faturamento líquido de itens', brl0(M.fli)], ['Descontos concedidos', brl0(-M.desc)+' · '+fmt1.format(M.desc/M.fb*100)+'%']];
+    if(MP && M.fli!==null) rows.push(['Faturamento líquido · mês anterior', brl0(MP.fli)+' <span class="'+(M.fli>=MP.fli?'up':'dn')+'">'+pv2(M.fli, MP.fli)+'</span>']);
     if(lojasN>1) rows.push(['Média por loja ('+lojasN+' lojas)', brl0(M.fb/lojasN)]);
     if(share!==null) rows.push(['Participação na rede', fmt1.format(share)+'%']);
     if(s==='Consolidado' && m===9 && typeof IFOOD!=='undefined' && IFOOD.caminho) rows.push(['Faturamento bruto iFood (4 semanas)', ifBrl0(IFOOD.caminho.totalIfood)+' · '+fmt1.format(IFOOD.caminho.totalIfood/M.fb*100)+'%']);
     popSet(box, popHtml({t: nome+' · '+scopeName(s), curL: periodShort(m), cur: brl0(M.fb), prevL: m>0 ? periodShort(m-1) : '', prev: MP ? brl0(MP.fb) : null,
       bar: d===null ? null : {good: d>=0, txt: d>=0 ? 'Vendeu mais' : 'Vendeu menos', val: brl0(Math.abs(d))+' · '+fmt1.format(Math.abs(p))+'%'},
-      rows: rows, note: 'Faturamento bruto da DRE Voxel (regime de competência), soma das lojas selecionadas.'}));
+      rows: rows, note: mesParcial(m) ? 'Faturamento bruto pelo relatório de faturamento do mês (Cloudfy + Teknisa), soma das lojas selecionadas.' : 'Faturamento bruto da DRE Voxel (regime de competência), soma das lojas selecionadas.'}));
   }
   function kpiPops(s, m, M, MP, lojas, grupo){
     var cards = document.querySelectorAll('#resumoKpis .card.kpi');
@@ -5371,7 +5385,6 @@
   function renderFiltered(){
     var par = mesParcial(fState.month);
     document.body.classList.toggle('mes-parcial', par);
-    if(par){ renderFilterBar(); renderParcial(fState.scope, fState.month); renderDreGer(); renderFatCmp(fState.scope, fState.month); return; }
     voxelRenderAll();
     renderFilterBar();
     renderResumo();
@@ -5387,17 +5400,20 @@
     if(lojasReady) renderLojasTab();
   }
   // mês parcial (novembro/2026): faturamento e CMV pela apuração do CMV, por loja
+  var parcOpen = false;
+  document.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('#parcBtn')){ parcOpen = !parcOpen; renderParcial(fState.scope, fState.month); } });
   function renderParcial(s, m){
     var box = document.getElementById('parcialBox'); if(!box) return;
+    if(!mesParcial(m)){ box.innerHTML = ''; return; }
     var E = ESTOQUE[m] || {ini:{}, fim:{}}, lojas = scopeStores(s).filter(function(t){ return scopeHasData(t, m); });
-    document.getElementById('resumoTitle').textContent = (s==='Consolidado' ? 'Resumo da rede' : 'Resumo — '+scopeName(s)) + ' · ' + periodName(m);
     var T = {fat:0, ei:0, cp:0, ef:0, cmv:0, ant:0}, L = lojas.map(function(t){
       var fat = voxelGetVals(t, 'Faturamento Bruto de Itens')[m]||0, cmv = -(voxelGetVals(t, 'CMV - Custo da Mercadoria Vendida')[m]||0), cp = -(voxelGetVals(t, 'Insumos')[m]||0), ei = E.ini[t]||0, ef = E.fim[t]||0, ant = fatRb(t, m-1)||0;
       T.fat += fat; T.ei += ei; T.cp += cp; T.ef += ef; T.cmv += cmv; T.ant += ant;
       return {t:t, fat:fat, ei:ei, cp:cp, ef:ef, cmv:cmv, p:fat ? cmv/fat*100 : null, ant:ant}; });
     var meta = SIG.cmv.g, pT = T.fat ? T.cmv/T.fat*100 : null, dV = T.ant ? (T.fat-T.ant)/T.ant*100 : null;
     var cel = function(p){ if(p===null) return '—'; var d = p - meta; return '<b class="'+(d>0?'pz-dn':'pz-up')+'">'+fmt2.format(p)+'%</b>'; };
-    var h = '<div class="pc-ban"><b>Novembro/2026 parcial.</b> Por enquanto só entram o faturamento (relatório de faturamento de novembro) e o CMV (apuração do CMV: estoque inicial + compras − estoque final). CMO, conta fixa, conta variável, entregas e deduções ainda não foram lançados, então margens e resultado ficam <b>aguardando</b>.</div>';
+    if(!parcOpen){ box.innerHTML = '<div class="lt-head" id="parcBtn" role="button" tabindex="0" aria-expanded="false"><div><div class="pz-t">CMV real por loja · '+periodName(m)+' · '+scopeName(s)+'</div><div class="lt-res"><span>CMV <b class="'+(pT>meta?'pz-dn':'pz-up')+'">'+fmt2.format(pT)+'%</b></span><span><b>'+brl0(T.cmv)+'</b></span><span>estoque final <b>'+brl0(T.ef)+'</b></span></div></div><span class="lt-ar">abrir por loja ▾</span></div>'; return; }
+    var h = '<div class="lt-head" id="parcBtn" role="button" tabindex="0" aria-expanded="true" style="justify-content:flex-end;margin-bottom:4px;"><span class="lt-ar">recolher ▴</span></div><div class="pc-ban"><b>Novembro/2026 parcial.</b> Por enquanto só entram o faturamento (relatório de faturamento de novembro) e o CMV (apuração do CMV: estoque inicial + compras − estoque final). CMO, conta fixa, conta variável, entregas e deduções ainda não foram lançados, então margens e resultado ficam <b>aguardando</b>.</div>';
     h += '<div class="grid kpi-row pc-kpis">'+
       '<div class="card kpi"><div class="kpi-label">Faturamento bruto</div><div class="kpi-value tabular">R$ '+fmt2.format(T.fat)+'</div>'+(dV!==null ? '<div class="kpi-sub"><b class="'+(dV>=0?'pz-up':'pz-dn')+'">'+(dV>=0?'+':'−')+fmt1.format(Math.abs(dV))+'%</b> vs outubro ('+brl0(T.ant)+')</div>' : '')+'</div>'+
       '<div class="card kpi"><div class="kpi-label">CMV real</div><div class="kpi-value tabular" style="color:'+(pT>meta?'var(--critical)':'var(--good)')+'">'+(pT===null?'—':fmt1.format(pT)+'%')+'</div><div class="kpi-sub">'+brl0(T.cmv)+' · meta '+meta+'% · '+(pT===null?'':((pT>meta?'+':'−')+brl0(Math.abs(pT-meta)/100*T.fat)+(pT>meta?' acima':' abaixo')))+'</div><div class="kpi-dono">Dono: '+LEIT_DONO.cmv+'</div></div>'+

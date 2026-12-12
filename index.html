@@ -1019,7 +1019,7 @@
   .pc-box, .pc-note{display:none;}
   body.mes-parcial #dgCard .dg-movfin, body.mes-parcial #dgCard .dg-det{display:none !important;}
   body.mes-parcial .pc-box{display:block;} body.mes-parcial .pc-note{display:block; margin:14px 0;}
-  body.mes-parcial #mandala > :not(.pc-note), body.mes-parcial #semanal > :not(.pc-note), body.mes-parcial #voxel > :not(.pc-note), body.mes-parcial #lojas > :not(.pc-note){display:none !important;}
+  body.mes-parcial #semanal > :not(.pc-note), body.mes-parcial #voxel > :not(.pc-note){display:none !important;}
   .kpi-ag .kpi-value{color:var(--ink-muted) !important; font-size:22px;} .kpi-ag .kpi-sub b{color:var(--warning);}
   .pc-ban{padding:10px 14px; border-radius:10px; background:color-mix(in srgb, var(--warning) 18%, var(--surface)); font-size:13px; margin:6px 0 12px;}
   .pc-kpis{grid-template-columns:repeat(3, minmax(0,1fr)); margin-bottom:12px;} @media (max-width:720px){ .pc-kpis{grid-template-columns:1fr;} }
@@ -1065,7 +1065,7 @@
   :is(#resumoKpis,#resumoKpis2) .lv-ml{line-height:1.4;} :is(#resumoKpis,#resumoKpis2) .lv-mt{font-size:10.5px; text-transform:none; letter-spacing:0;}
   :is(#resumoKpis,#resumoKpis2) .kv-card{grid-column:auto;} @media (max-width:560px){ :is(#resumoKpis,#resumoKpis2) .kv-card{grid-column:auto;} }
   :is(#resumoKpis,#resumoKpis2) .kv-t{font-size:11px; margin-top:4px;} :is(#resumoKpis,#resumoKpis2) .kv-t td{padding:2px 0;}
-  #heroFat.hero-fat{max-width:300px;} #heroFat .val{font-size:clamp(26px,2.4vw,34px);}
+  #heroFat.hero-fat{max-width:300px;} #heroFat .val{font-size:clamp(18px,1.6vw,23px);} #heroFat .txt{padding:0 16%;} #heroFat .sub{font-size:10.5px;}
   /* conta variável: números com espaço próprio, sem encostar no texto */
   :is(#resumoKpis,#resumoKpis2) .kv-t td{padding:3px 0; vertical-align:top; line-height:1.3;}
   :is(#resumoKpis,#resumoKpis2) .kv-t td.num{padding-left:10px; white-space:nowrap; width:1%;}
@@ -1363,7 +1363,6 @@
   </section>
 
   <section id="mandala">
-    <div class="card pc-note">Novembro/2026 ainda está parcial (só faturamento e CMV). Esta aba vale para meses fechados: selecione <b>Out</b> ou <b>Acumulado</b> no filtro de mês, ou veja novembro no Resumo da rede.</div>
     <div class="card mand-card" id="mandCard"></div>
   </section>
 
@@ -1509,7 +1508,6 @@
   </section>
 
   <section id="lojas">
-    <div class="card pc-note">Novembro/2026 ainda está parcial (só faturamento e CMV). Esta aba vale para meses fechados: selecione <b>Out</b> ou <b>Acumulado</b> no filtro de mês, ou veja novembro no Resumo da rede.</div>
     <div class="section-head">
       <h2 id="lojasTitulo">As 17 lojas da rede — resultado operacional</h2>
     </div>
@@ -2817,7 +2815,22 @@
   // Indicadores de uma loja (ou da rede) num mês (0–3) ou no acumulado (-1), direto da DRE Voxel.
   // Identidade conferida em todas as lojas/meses: Fat. bruto − descontos − cartão/apps − impostos −
   // devoluções − royalties/marketing − CMV − entregas − custos fixos = resultado operacional.
+  function dgMetrics(s, m){
+    var v = dgCalc(s, m, false).v, n = function(x){ return x||0; };
+    if(!v.rb) return null;
+    var o = {fb: v.rb, desc: 0, cartao: -n(v.ded), impostos: 0, roy: -n(v.roy), entregas: -n(v.ent), entDev: -n(v.ent), cmv: -n(v.cmv), cmo: -(n(v.cmof) + n(v.cmov)), mkt: 0, admin: -n(v.adm), ident: 0, cfFix: -(n(v.ocu) + n(v.ope)), opex: -n(v['var']), estAdj: 0};
+    o.flt = v.rb + n(v.ded); o.fli = o.flt;
+    o.cf = o.cmo + o.admin + o.cfFix + o.opex;
+    o.mc = o.flt - o.cmv - o.entregas - o.roy;
+    o.lop = o.mc - o.cf;
+    o.ll = o.lop + n(v.da) + n(v.rf) + n(v.df) + n(v.ir) + n(v.r13) + n(v.imp) + n(v.ret);
+    o.pe = (o.mc>0 && o.flt) ? o.cf/(o.mc/o.flt) : null; o.peOk = o.pe!==null && o.flt>=o.pe;
+    o.mcB = o.fb ? o.mc/o.fb : null; o.peBruto = (o.mcB!==null && o.mcB>0) ? o.cf/o.mcB : null;
+    o.pctLop = o.lop/o.fb*100; o.pctCmv = o.fli ? o.cmv/o.fli*100 : null; o.pctCmo = o.fli ? o.cmo/o.fli*100 : null; o.pctMc = o.flt ? o.mc/o.flt*100 : null; o.markup = o.cmv ? o.flt/o.cmv : null;
+    return o;
+  }
   function storeMetrics(s, m){
+    if(m===DG_NOV_MES && scopeHasData(s, m)) return dgMetrics(s, m);   // novembro: indicadores da DRE gerencial (sem Voxel)
     if(!scopeHasData(s, m) || mesParcial(m)) return null;
     function g(line){
       var vals = voxelGetVals(s, line);
@@ -4281,7 +4294,7 @@
     return {t:t, label:t, ordem:voxelTabsList.indexOf(t), base:rl, cmv:cmv, cmo:cmo, cmvP:cmv/rl*100, cmoP:cmo/rl*100, pc:pc, dev:pc-PC_META, exc:Math.max(0, cmv+cmo - PC_META/100*rl), issues:[]};
   }
   function pcData(t, m, semEst){
-    if(PC_MODO_GER) return pcDataGer(t, m, semEst);
+    if(PC_MODO_GER || m===DG_NOV_MES) return pcDataGer(t, m, semEst);   // novembro: só DRE gerencial
     var M = storeMetrics(t, m); if(semEst) M = semEstM(M);
     if(!M || !(M.fli>0)) return null;
     var base = M.fli, cmv = M.cmv, cmo = M.cmo, tot = cmv + cmo;
@@ -4728,9 +4741,14 @@
   function dgNov13(scope){ var t = 0; scopeStores(scope).forEach(function(st){ t += DG_NOV_13[st]||0; }); if(scope==='Consolidado') t += DG_NOV_13.__rede||0; return Math.round(t*100)/100; }
   var dgParcNuloC = null;
   function dgParcNulo(line){ if(!dgParcNuloC){ dgParcNuloC = {}; ['ded','ent'].forEach(function(id){ dgDef(id).c.forEach(function(c){ if(!DG_IFOOD_NOV.hasOwnProperty(c[0]) && !DG_NOV_LOJA[c[0]]) dgParcNuloC[c[0]] = 1; }); }); DG_TAON.forEach(function(l){ dgParcNuloC[l] = 1; }); } return !!dgParcNuloC[line]; }
+  var dgNovPesoC = {};
+  function dgNovPeso(scope){ if(dgNovPesoC.hasOwnProperty(scope)) return dgNovPesoC[scope]; var fb = function(sc){ return (dgLeaf(sc, 'Faturamento Bruto de Itens', DG_IFOOD_NOV_MES, false)||0) + (dgLeaf(sc, 'Faturamento de Serviços (Bilheteria e Eventos)', DG_IFOOD_NOV_MES, false)||0); }; var tot = fb('Consolidado'), x = tot>0 ? fb(scope)/tot : null; dgNovPesoC[scope] = x; return x; }
   function dgIfNov(scope, line, m){ return m===DG_IFOOD_NOV_MES && scope==='Consolidado' && DG_IFOOD_NOV.hasOwnProperty(line); }
+  var DG_DESC_ZERO = [8, 9], dgDescRaw = false;   // set e out/2026: desconto custeado pela loja zerado na DRE, valor só para leitura
+  function dgDescLeit(scope, m){ if(DG_DESC_ZERO.indexOf(m)<0) return null; dgDescRaw = true; try { return dgLeaf(scope, 'Descontos', m, false); } finally { dgDescRaw = false; } }
   function dgLeaf(scope, line, m, semEst){
-    if(m===DG_IFOOD_NOV_MES && DG_IFOOD_NOV.hasOwnProperty(line)) return scope==='Consolidado' ? DG_IFOOD_NOV[line] : null;
+    if(line==='Descontos' && !dgDescRaw){ if(DG_DESC_ZERO.indexOf(m)>=0) return 0; if(m===-1){ dgDescRaw = true; try { var da = dgLeaf(scope, line, -1, semEst); if(da===null) return null; DG_DESC_ZERO.forEach(function(mm){ if(mm<=VOXEL_ACC_FIM) da -= dgLeaf(scope, line, mm, semEst)||0; }); return Math.round(da*100)/100; } finally { dgDescRaw = false; } } }
+    if(m===DG_IFOOD_NOV_MES && DG_IFOOD_NOV.hasOwnProperty(line)){ if(scope==='Consolidado') return DG_IFOOD_NOV[line]; var fr = dgNovPeso(scope); return fr===null ? null : Math.round(DG_IFOOD_NOV[line]*fr*100)/100; }   // lojas: rateio da rede pelo faturamento bruto
     if(m===DG_NOV_MES && (DG_NOV_LOJA[line] || DG_NOV_REDE.hasOwnProperty(line))){ var tn = 0; scopeStores(scope).forEach(function(st){ tn += (DG_NOV_LOJA[line]||{})[st]||0; }); if(scope==='Consolidado') tn += DG_NOV_REDE[line]||0; return -Math.round(tn*100)/100; }
     if(m===DG_NOV_MES && line==='Retiradas de Lucro') return 0;
     if(m===DG_NOV_MES && DG_NOV_RES_ZERO[line]) return 0;   // novembro: reservas zeradas (13º pago entra no CMO)   // como em outubro
@@ -4824,10 +4842,10 @@
       d.c.forEach(function(c){
         var line = c[0], v = cur.leaf[line], p = prev ? prev.leaf[line] : null, key = 'L:'+line;
         if(DG_OCULTA[line] && dgIfoodOn(s, line, m)) return;
-        if(!dgZero && dgZ(v) && dgZ(p) && !(m===DG_NOV_MES && line==='13º Salário' && dgNov13(s)) && !((line==='Promoção bancada pelo iFood' || line==='Taxa de serviço iFood' || line==='Ressarcimento de Pedido Cancelado') && dgIfoodOn(s, line, m))) return;
+        if(!dgZero && dgZ(v) && dgZ(p) && !(line==='Descontos' && (DG_DESC_ZERO.indexOf(m)>=0 || dgIfNov(s, line, m))) && !(m===DG_NOV_MES && line==='13º Salário' && dgNov13(s)) && !((line==='Promoção bancada pelo iFood' || line==='Taxa de serviço iFood' || line==='Ressarcimento de Pedido Cancelado') && dgIfoodOn(s, line, m))) return;
         shown++;
         var detN = (m===DG_NOV_MES && DG_NOV_DET[line]) ? dgDetRows(s, line).length : 0;
-        h += '<tr class="dg-leaf" data-leaf="'+clEsc(line)+'"'+(line==='Impostos Sobre Salários' && dgIfoodOn(s, line, m) ? clk(key, 'Ver a composição do FGTS') : (multi && !(s==='Consolidado' && dgEncTarget(s, line)!==undefined) ? clk(key, 'Ver por loja') : ''))+'><td>'+((line==='Impostos Sobre Salários' && dgIfoodOn(s, line, m)) || (multi && !(s==='Consolidado' && dgEncTarget(s, line)!==undefined)) ? ar(key) : '')+(line==='Royalties contratuais' ? dgRoyNome(s, m) : ((dgIfoodOn(s, line, m) || dgIfNov(s, line, m)) && DG_IFOOD_NOME[line] ? clEsc(DG_IFOOD_NOME[line])+(DG_IFOOD_TAG[line]==='iFood' || line==='Taxa de serviço iFood' || line==='Ressarcimento de Pedido Cancelado' ? ' — iFood' : '') : clEsc(DG_NOME[line] || line)))+(m===DG_NOV_MES && line==='13º Salário' && dgNov13(s) ? '<span class="dg-tag">Só leitura</span><span class="dg-note">pago em novembro: '+dgR(-dgNov13(s))+' · fora do CMO porque já está na reserva do 13º (2%)</span>' : '')+(m===DG_NOV_MES && DG_NOV_RES_ZERO[line] ? '<span class="dg-note">'+DG_NOV_RES_ZERO[line]+'</span>' : '')+(line==='Contabilidade' && m===DG_NOV_MES ? '<span class="dg-note">Metropole Contabilidade (honorários + folha) · na planilha estava em CMO</span>' : '')+(dgIfNov(s, line, m) && DG_IFOOD_NOV_LEIT.hasOwnProperty(line) ? '<span class="dg-tag">Só leitura</span><span class="dg-note">zerado na DRE: o relatório do iFood traz '+dgR(DG_IFOOD_NOV_LEIT[line])+', mas não compõe o faturamento · valor apenas para leitura</span>' : '')+(line==='Entrega TAON' && dgIfoodOn(s, 'Combustível e Entregas', m) ? '<span class="dg-tag">Extratos</span><span class="dg-note">Taon Pay Gestão Financeira · pagamentos nos extratos Sicredi out/26 · Voxel: '+dgR((v||0) - ['Combustível e Entregas','Frete Aplicativos','Serviços Logísticos','Reembolso de Cobrança de Frete'].reduce(function(a, l){ return a + dgIfoodDelta(s, l, m); }, 0))+'</span>' : '')+(dgProv(s, line, m) ? '<span class="dg-tag dg-prov">Voxel — provisório</span><span class="dg-note">valor da Voxel até você enviar o valor gerencial</span>' : '')+(dgIfoodOn(s, line, m) ? '<span class="dg-tag">'+DG_IFOOD_TAG[line]+'</span><span class="dg-note">'+( line==='Aluguel e Condomínio' ? 'aluguel '+dgR(dgSoma(DG_ALUG, s))+' + condomínio '+dgR(dgSoma(DG_COND, s))+' · Sicredi out/26 (ressalva: favorecido bancário diferente do fornecedor em alguns pagamentos)' : line==='IPTU e encargos do imóvel' ? (function(){ var it = []; scopeStores(s).forEach(function(t){ if(DG_ENC_IMOVEL_NOTA[t] && it.indexOf(DG_ENC_IMOVEL_NOTA[t])<0) it.push(DG_ENC_IMOVEL_NOTA[t]); }); return (it.join(', ') || 'sem encargos') + ' · Sicredi out/26'; })() : line==='Materiais de Escritório' ? 'Sicredi '+dgR(dgSoma(DG_ESC_SIC, s))+' + caixa '+dgR(dgSoma(DG_ESC_CX, s)) : (line==='Segurança presencial' || line==='Alarmes e monitoramento') && s!=='Consolidado' && !isBrandScope(s) ? (DG_LANC[line][s] || 'sem lançamento identificado para esta loja em out/26') : line==='Freelancers e Terceirizados' && s==='Consolidado' ? 'pagamentos registrados no Gerenciador Financeiro' : line==='Vale Transporte' ? dgVtNota(s) : (line==='Salários' && s!=='Consolidado' ? 'inclui salários, pensões, adiantamentos e empréstimos a funcionários' : DG_IFOOD_LBL[line]))+' · Voxel: '+dgR(v - dgIfoodDelta(s, line, m))+'</span>' : (c[1] ? '<span class="dg-note">'+c[1]+'</span>' : ''))+(detN ? '<button type="button" class="dg-detb" data-dgdet="'+clEsc(line)+'" title="Ver fornecedor, descrição, loja e valor de cada pagamento">ver lançamentos ('+detN+')</button>' : '')+'</td>'+
+        h += '<tr class="dg-leaf" data-leaf="'+clEsc(line)+'"'+(line==='Impostos Sobre Salários' && dgIfoodOn(s, line, m) ? clk(key, 'Ver a composição do FGTS') : (multi && !(s==='Consolidado' && dgEncTarget(s, line)!==undefined) ? clk(key, 'Ver por loja') : ''))+'><td>'+((line==='Impostos Sobre Salários' && dgIfoodOn(s, line, m)) || (multi && !(s==='Consolidado' && dgEncTarget(s, line)!==undefined)) ? ar(key) : '')+(line==='Royalties contratuais' ? dgRoyNome(s, m) : ((dgIfoodOn(s, line, m) || dgIfNov(s, line, m)) && DG_IFOOD_NOME[line] ? clEsc(DG_IFOOD_NOME[line])+(DG_IFOOD_TAG[line]==='iFood' || line==='Taxa de serviço iFood' || line==='Ressarcimento de Pedido Cancelado' ? ' — iFood' : '') : clEsc(DG_NOME[line] || line)))+(m===DG_NOV_MES && line==='13º Salário' && dgNov13(s) ? '<span class="dg-tag">Só leitura</span><span class="dg-note">pago em novembro: '+dgR(-dgNov13(s))+' · fora do CMO porque já está na reserva do 13º (2%)</span>' : '')+(m===DG_NOV_MES && DG_NOV_RES_ZERO[line] ? '<span class="dg-note">'+DG_NOV_RES_ZERO[line]+'</span>' : '')+(line==='Contabilidade' && m===DG_NOV_MES ? '<span class="dg-note">Metropole Contabilidade (honorários + folha) · na planilha estava em CMO</span>' : '')+(line==='Descontos' && !dgZ(dgDescLeit(s, m)) ? '<span class="dg-tag">Só leitura</span><span class="dg-note">zerado na DRE: '+(m===DG_IFOOD_MES ? 'o relatório do iFood' : 'a Voxel')+' traz '+dgR(dgDescLeit(s, m))+', mas não compõe o faturamento · valor apenas para leitura</span>' : '')+(dgIfNov(s, line, m) && DG_IFOOD_NOV_LEIT.hasOwnProperty(line) ? '<span class="dg-tag">Só leitura</span><span class="dg-note">zerado na DRE: o relatório do iFood traz '+dgR(DG_IFOOD_NOV_LEIT[line])+', mas não compõe o faturamento · valor apenas para leitura</span>' : '')+(line==='Entrega TAON' && dgIfoodOn(s, 'Combustível e Entregas', m) ? '<span class="dg-tag">Extratos</span><span class="dg-note">Taon Pay Gestão Financeira · pagamentos nos extratos Sicredi out/26 · Voxel: '+dgR((v||0) - ['Combustível e Entregas','Frete Aplicativos','Serviços Logísticos','Reembolso de Cobrança de Frete'].reduce(function(a, l){ return a + dgIfoodDelta(s, l, m); }, 0))+'</span>' : '')+(dgProv(s, line, m) ? '<span class="dg-tag dg-prov">Voxel — provisório</span><span class="dg-note">valor da Voxel até você enviar o valor gerencial</span>' : '')+(dgIfoodOn(s, line, m) ? '<span class="dg-tag">'+DG_IFOOD_TAG[line]+'</span><span class="dg-note">'+( line==='Aluguel e Condomínio' ? 'aluguel '+dgR(dgSoma(DG_ALUG, s))+' + condomínio '+dgR(dgSoma(DG_COND, s))+' · Sicredi out/26 (ressalva: favorecido bancário diferente do fornecedor em alguns pagamentos)' : line==='IPTU e encargos do imóvel' ? (function(){ var it = []; scopeStores(s).forEach(function(t){ if(DG_ENC_IMOVEL_NOTA[t] && it.indexOf(DG_ENC_IMOVEL_NOTA[t])<0) it.push(DG_ENC_IMOVEL_NOTA[t]); }); return (it.join(', ') || 'sem encargos') + ' · Sicredi out/26'; })() : line==='Materiais de Escritório' ? 'Sicredi '+dgR(dgSoma(DG_ESC_SIC, s))+' + caixa '+dgR(dgSoma(DG_ESC_CX, s)) : (line==='Segurança presencial' || line==='Alarmes e monitoramento') && s!=='Consolidado' && !isBrandScope(s) ? (DG_LANC[line][s] || 'sem lançamento identificado para esta loja em out/26') : line==='Freelancers e Terceirizados' && s==='Consolidado' ? 'pagamentos registrados no Gerenciador Financeiro' : line==='Vale Transporte' ? dgVtNota(s) : (line==='Salários' && s!=='Consolidado' ? 'inclui salários, pensões, adiantamentos e empréstimos a funcionários' : DG_IFOOD_LBL[line]))+' · Voxel: '+dgR(v - dgIfoodDelta(s, line, m))+'</span>' : (c[1] ? '<span class="dg-note">'+c[1]+'</span>' : ''))+(detN ? '<button type="button" class="dg-detb" data-dgdet="'+clEsc(line)+'" title="Ver fornecedor, descrição, loja e valor de cada pagamento">ver lançamentos ('+detN+')</button>' : '')+'</td>'+
           '<td class="num tabular">'+(v===null ? '<span class="dg-aus">'+(mesParcial(m) ? 'aguardando' : 'sem dado')+'</span>' : dgR(v))+'</td><td class="num tabular">'+pc(v)+'</td>'+prevTd(p)+dgVarTd(curC.leaf[line], p, null, naoAplic)+'</tr>';
         if(line==='Impostos Sobre Salários' && dgIfoodOn(s, line, m) && dgOpen[key]){
           var fg = dgFgts(s);

@@ -2920,7 +2920,7 @@
     VOXEL_MONTH_LABELS.forEach(function(lbl, i){
       if(i < VOXEL_VISIVEL_DESDE) return;   // jan–set ocultos no painel
       var dis = isB13 && !b13Has(i);
-      html += '<button type="button" class="voxel-tab'+(dis?' disabled':'')+(fState.month===i?' active':'')+'" data-month="'+i+'"'+(dis?' disabled title="Biggs 13 só tem dados a partir de agosto"':(VOXEL_PARCIAL[i]?' title="'+VOXEL_PARCIAL[i]+'"':''))+'>'+lbl+(VOXEL_PARCIAL[i]?'<sup class="parc">parcial</sup>':'')+'</button>';
+      html += '<button type="button" class="voxel-tab'+(dis?' disabled':'')+(fState.month===i?' active':'')+'" data-month="'+i+'"'+(dis?' disabled title="Biggs 13 só tem dados a partir de agosto"':(VOXEL_PARCIAL[i]?' title="'+VOXEL_PARCIAL[i]+'"':''))+'>'+lbl+'</button>';
     });
     html += '<button type="button" class="voxel-tab'+(fState.month===-1?' active':'')+'" data-month="-1">Acumulado</button>';
     wrap.innerHTML = html;

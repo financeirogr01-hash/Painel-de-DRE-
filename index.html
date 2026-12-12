@@ -1244,7 +1244,7 @@
     <nav class="tabnav">
       <a href="#resumo">Resumo da rede</a>
       <a href="#mandala">Mandala</a>
-      <a href="#semanal">DRE semanal</a>
+      <a href="#semanal">iFood conferência</a>
       <a href="#voxel">DRE Voxel</a>
       <a href="#classificacao">Classificação</a>
       <a href="#lojas">As 17 lojas</a>
@@ -1407,7 +1407,7 @@
   <section id="semanal">
     <div class="card pc-note">Novembro/2026 ainda está parcial (só faturamento e CMV). Esta aba vale para meses fechados: selecione <b>Out</b> ou <b>Acumulado</b> no filtro de mês, ou veja novembro no Resumo da rede.</div>
     <div class="section-head">
-      <h2 id="smTitle">DRE semanal</h2>
+      <h2 id="smTitle">iFood conferência</h2>
       <span class="section-sub" id="smSub"></span>
     </div>
     <div class="voxel-tabs" id="smMesSel" style="margin-top:0;"></div>
@@ -2136,7 +2136,7 @@
   var smMesSel = 'out', smOutModo = 'rs';   // setembro oculto (meses jan–set fora do painel)
   function renderSemanalOut(){
     var box = document.getElementById('smOut'), P = IFOOD.periodos;
-    document.getElementById('smTitle').textContent = 'DRE semanal · iFood · Outubro/2026';
+    document.getElementById('smTitle').textContent = 'iFood conferência · Outubro/2026';
     document.getElementById('smSub').textContent = 'Semanas de apuração do iFood (28/09 a 25/10) com a data de pagamento de cada repasse · dados da rede (o filtro de loja não se aplica)';
     var topo = ifIndicadores();
     var fat = P.map(function(p){ return p.op.fat; }), rep = P.map(function(p){ return p.op.repasse; });
@@ -2198,7 +2198,7 @@
     if(isOut){ renderSemanalOut(); return; }
     document.getElementById('smSub').textContent = 'Semanas de segunda a domingo · use o filtro de marca/loja no topo · a última semana vai de 28/09 a 04/10 (01–04/10 pelos lançamentos de outubro)';
     var S = DRE_SEMANAL, scope = fState.scope, W = S.semanas;
-    document.getElementById('smTitle').textContent = 'DRE semanal · '+scopeName(scope)+' · '+S.mes;
+    document.getElementById('smTitle').textContent = 'iFood conferência · '+scopeName(scope)+' · '+S.mes;
     var fb = smVals(scope,'Faturamento Bruto Total'), fli = smVals(scope,'Faturamento Líquido de Itens'), lop = smVals(scope,'Lucro/Prejuízo Operacional'),
         cmv = smVals(scope,'CMV - Custo da Mercadoria Vendida'), cmo = smVals(scope,'Despesas com Pessoal');
     function dlt(cur, prev, dirLow, unit){

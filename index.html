@@ -1065,6 +1065,7 @@
   :is(#resumoKpis,#resumoKpis2) .lv-ml{line-height:1.4;} :is(#resumoKpis,#resumoKpis2) .lv-mt{font-size:10.5px; text-transform:none; letter-spacing:0;}
   :is(#resumoKpis,#resumoKpis2) .kv-card{grid-column:auto;} @media (max-width:560px){ :is(#resumoKpis,#resumoKpis2) .kv-card{grid-column:auto;} }
   :is(#resumoKpis,#resumoKpis2) .kv-t{font-size:11px; margin-top:4px;} :is(#resumoKpis,#resumoKpis2) .kv-t td{padding:2px 0;}
+  .dg-resb{font:inherit; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:999px; border:1px dashed rgba(255,179,107,.6); background:transparent; color:#ffb36b; cursor:pointer; white-space:nowrap;} .dg-resb:hover{background:rgba(255,179,107,.12);} .dg-resb.on{border-style:solid; color:#fff; background:rgba(255,140,80,.22);}
   #heroFat.hero-fat{max-width:300px;} #heroFat .val{font-size:clamp(27px,2.5vw,34px); line-height:1.05; margin:10px 0 8px; background:linear-gradient(180deg,#fff 30%,#ffd9a8); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 14px rgba(255,155,69,.55)) drop-shadow(0 2px 2px rgba(0,0,0,.6));} #heroFat .val{position:relative; left:7%;} #heroFat .val .cur{font-size:.48em; font-weight:800; margin-right:.18em; vertical-align:.55em;} #heroFat .val .cts{font-size:.5em; font-weight:800; vertical-align:.6em;} #heroFat .lbl{font-size:11px; color:#e9dcff;} #heroFat .txt{padding:0 16%;} #heroFat .sub{font-size:10.5px;}
   /* conta variável: números com espaço próprio, sem encostar no texto */
   :is(#resumoKpis,#resumoKpis2) .kv-t td{padding:3px 0; vertical-align:top; line-height:1.3;}
@@ -4727,6 +4728,8 @@
     pn.hidden = false;
   }
   document.addEventListener('click', function(e){
+    var rb = e.target.closest && e.target.closest('[data-dgres]');
+    if(rb){ e.stopPropagation(); e.preventDefault(); var k = rb.getAttribute('data-dgres'); dgResOn[k] = !dgResOn[k]; try { localStorage.setItem('dgRes_'+k, dgResOn[k] ? '1' : '0'); } catch(er){} renderFiltered(); return; }
     var bt = e.target.closest && e.target.closest('[data-dgdet]');
     if(bt){ e.stopPropagation(); e.preventDefault(); dgDetAberto = bt.getAttribute('data-dgdet'); dgDetBusca = ''; dgDetRender(); var q = document.getElementById('dgDetQ'); if(q) q.focus(); return; }
     if(dgDetAberto && (e.target.closest('[data-ddclose]') || e.target.id==='dgDetPop')){ dgDetAberto = null; dgDetRender(); }
@@ -4736,6 +4739,8 @@
   var DG_NOME = {};   // nome exibido por conta (quando diferente do nome da origem)
   var DG_NOV_SUP = {"Biggs 02":1500,"Biggs 06":5000,"Biggs 08 e 09":5500,"Isaías 01":10000,"Robs":6000,"Biggs 04":7000,"Isaías 02":4000,"Isaías 03":5500,"Biggs 11":3000,"Mapoli":3000,"Biggs 12":1500,"Biggs 13":3000};   // suprimento de caixa pago em novembro (troco para as lojas)
   var DG_NOV_ROY_FORN = {"ML CONSULTORIA":207673.68,"RETI CONSULTORIA":378841.2,"MEL MARKETING E VENDAS":138191.4,"SARDO FOODS LTDA":6920};
+  var dgResOn = {r13: false, imp: false}, dgResRaw = false;   // reservas: zeradas por padrão · clique no % liga o cálculo automático
+  try { dgResOn.r13 = localStorage.getItem('dgRes_r13')==='1'; dgResOn.imp = localStorage.getItem('dgRes_imp')==='1'; } catch(e){}
   var DG_NOV_RES_ZERO = {'Reserva do 13º (2%)':'zerada em novembro: a 1ª parcela do 13º paga entrou no CMO', 'Reserva de impostos (10%)':'zerada em novembro'};
   var DG_NOV_13 = {};   // 1ª parcela do 13º agora compõe o CMO (linha 13º Salário)   // 13º pago em novembro: só leitura (já coberto pela reserva de 2%)
   function dgNov13(scope){ var t = 0; scopeStores(scope).forEach(function(st){ t += DG_NOV_13[st]||0; }); if(scope==='Consolidado') t += DG_NOV_13.__rede||0; return Math.round(t*100)/100; }
@@ -4751,9 +4756,10 @@
     if(m===DG_IFOOD_NOV_MES && DG_IFOOD_NOV.hasOwnProperty(line)){ if(scope==='Consolidado') return DG_IFOOD_NOV[line]; var fr = dgNovPeso(scope); return fr===null ? null : Math.round(DG_IFOOD_NOV[line]*fr*100)/100; }   // lojas: rateio da rede pelo faturamento bruto
     if(m===DG_NOV_MES && (DG_NOV_LOJA[line] || DG_NOV_REDE.hasOwnProperty(line))){ var tn = 0; scopeStores(scope).forEach(function(st){ tn += (DG_NOV_LOJA[line]||{})[st]||0; }); if(scope==='Consolidado') tn += DG_NOV_REDE[line]||0; return -Math.round(tn*100)/100; }
     if(m===DG_NOV_MES && line==='Retiradas de Lucro') return 0;
-    if(m===DG_NOV_MES && DG_NOV_RES_ZERO[line]) return 0;   // novembro: reservas zeradas (13º pago entra no CMO)   // como em outubro
+    if(line==='Reserva do 13º (2%)' && !dgResOn.r13) return 0;
+    if(line==='Reserva de impostos (10%)' && !dgResOn.imp && !dgResRaw) return 0;   // novembro: reservas zeradas (13º pago entra no CMO)   // como em outubro
     if(mesParcial(m) && dgParcNulo(line)) return null;   // contas de deduções/entregas ainda não recebidas no mês parcial
-    if(line==='Reserva do 13º (2%)'){ var x13 = dgLeaf(scope, 'Reserva de impostos (10%)', m, semEst); return x13===null ? null : Math.round(x13*0.2*100)/100; }
+    if(line==='Reserva do 13º (2%)'){ dgResRaw = true; var x13; try { x13 = dgLeaf(scope, 'Reserva de impostos (10%)', m, semEst); } finally { dgResRaw = false; } return x13===null ? null : Math.round(x13*0.2*100)/100; }
     if(line==='Reserva de impostos (10%)'){ if(m===-1) return VOXEL_ACC_FIM>=DG_IFOOD_MES ? dgLeaf(scope, line, DG_IFOOD_MES, semEst) : 0; if(m<DG_IFOOD_MES) return 0; var fbI = dgLeaf(scope, 'Faturamento Bruto de Itens', m, semEst)||0, fbS = dgLeaf(scope, 'Faturamento de Serviços (Bilheteria e Eventos)', m, semEst)||0; return Math.round(-0.10*(fbI+fbS)*100)/100; }
     if(line==='Entrega TAON'){ var tt = 0, any = false; DG_TAON.forEach(function(l){ var x = dgLeaf(scope, l, m, semEst); if(x!==null){ tt += x; any = true; } }); return any ? Math.round(tt*100)/100 : null; }
     if(DG_IFOOD.hasOwnProperty(line) && voxelLineIndex[line]===undefined && !dgIfoodOn(scope, line, m)) return 0;   // linhas que só existem no relatório do iFood
@@ -4917,7 +4923,7 @@
       var cv = cur.v[d.id], pvv = pv(d.id);
       if(d.opt && !dgZero && dgZ(cv) && dgZ(pvv)) return;
       var val = d.aus ? '<span class="dg-aus">Dado ausente</span>' : (d.vazio ? '<span class="dg-eq">—</span>' : dgR(cv));
-      h += '<tr class="dg-macro"'+clk(d.id, 'Abrir ou fechar as contas')+'><td>'+ar(d.id)+d.t+dgMetaChip(d.id, cur)+(d.aus?'<span class="dg-tag">sem conta na base</span>':'')+'</td><td class="num tabular">'+val+'</td><td class="num tabular">'+(d.aus||d.vazio ? '<span class="dg-eq">—</span>' : pc(cv))+'</td>'+
+      h += '<tr class="dg-macro"'+clk(d.id, 'Abrir ou fechar as contas')+'><td>'+ar(d.id)+d.t+dgMetaChip(d.id, cur)+(d.aus?'<span class="dg-tag">sem conta na base</span>':'')+'</td><td class="num tabular">'+val+'</td><td class="num tabular">'+((d.id==='r13' || d.id==='imp') ? '<button type="button" class="dg-resb'+(dgResOn[d.id] ? ' on' : '')+'" data-dgres="'+d.id+'" title="'+(dgResOn[d.id] ? 'Clique para zerar a reserva' : 'Clique para calcular a reserva automaticamente')+'">'+(dgResOn[d.id] ? pc(cv)+' ✓' : (d.id==='r13' ? '2%' : '10%')+' · calcular')+'</button>' : (d.aus||d.vazio ? '<span class="dg-eq">—</span>' : pc(cv)))+'</td>'+
         (d.aus||d.vazio ? '<td class="num"><span class="dg-eq">—</span></td><td class="num"><span class="dg-eq">—</span></td>' : prevTd(pvv)+dgVarTd(curC.v[d.id], pvv, d, naoAplic))+'</tr>';
       if(!dgOpen[d.id]) return;
       if(d.aus || d.vazio || d.obs) h += '<tr class="dg-obs"><td colspan="5">'+(d.id==='roy' && m===DG_NOV_MES ? 'Na última linha, a pedido da diretoria. Em novembro/2026: valores efetivamente pagos, por loja.' : (d.aus || d.vazio || d.obs))+

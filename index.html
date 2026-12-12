@@ -1246,7 +1246,6 @@
       <a href="#mandala">Mandala</a>
       <a href="#semanal">iFood conferência</a>
       <a href="#voxel">DRE Voxel</a>
-      <a href="#classificacao">Classificação</a>
       <a href="#lojas">As 17 lojas</a>
       <a href="#criticos">Pontos críticos</a>
       <a href="#melhorias">Melhorias</a>
@@ -1475,7 +1474,7 @@
     </div>
   </section>
 
-  <section id="classificacao">
+  <section id="classificacao" hidden>   <!-- aba retirada do menu; a classificação continua valendo na DRE -->
     <div class="section-head">
       <h2>Classificação dos lançamentos · <span id="clPeriodo"></span></h2>
       <span class="section-sub">Os extratos ficam como vieram; as correções são registradas à parte, com o motivo, e a DRE usa a categoria ajustada.</span>
@@ -1737,6 +1736,7 @@
   });
 
   var startId = (location.hash && document.getElementById(location.hash.slice(1))) ? location.hash.slice(1) : (sections[0] && sections[0].id);
+  if(startId==='classificacao') startId = 'resumo';
   showView(startId, {scroll:false});
 })();
 

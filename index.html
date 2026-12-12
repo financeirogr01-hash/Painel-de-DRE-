@@ -1958,7 +1958,7 @@
   }
   var VOXEL_NM = 11, VOXEL_B13_M = 7, VOXEL_MES_ABERTO = 9;
   // último mês fechado: o painel abre nele e o acumulado/média vão até ele (outubro ainda parcial)
-  var VOXEL_ACC_FIM = 9, VOXEL_PADRAO = 9;
+  var VOXEL_ACC_FIM = 9, VOXEL_PADRAO = 9, DG_NOV_MES_ABRE = 10;   // VOXEL_PADRAO: aba DRE Voxel (histórico até out) · DG_NOV_MES_ABRE: mês que o painel abre
   var VOXEL_VISIVEL_DESDE = 8;   // meses visíveis nos seletores: a partir de outubro/2026 (jan–set ocultos)
   var VX_TAB_DESDE = 0, VX_TAB_ATE = 9;   // a Voxel não tem novembro: a aba DRE Voxel vai de jan a out
   function mesParcial(m){ return m>=0 && !!VOXEL_PARCIAL[m]; }
@@ -2804,7 +2804,7 @@
 
   // ---------------- filtros globais (mês + loja) ----------------
   var MONTH_FULL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro'];
-  var fState = {scope:'Consolidado', month:VOXEL_PADRAO};
+  var fState = {scope:'Consolidado', month:DG_NOV_MES_ABRE};   // painel abre em novembro/2026
   var cmpState = {a:'Biggs 01', b:'Biggs 02'};
   var fmt2 = new Intl.NumberFormat('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
   var fmt0 = new Intl.NumberFormat('pt-BR', {maximumFractionDigits:0});

@@ -761,24 +761,28 @@ function resumoWhats(m) {
     T.push(SEP, '📉 *EVOLUÇÃO DOS CUSTOS*', '');
     [['📦', 'CMV', 'cmv'], ['👥', 'CMO', 'cmo'], ['📊', 'PRIME COST', 'pc']].forEach(function (c) {
       var d = p(M, c[2]) - p(A, c[2]), dr = M[c[2]] - A[c[2]];
-      T.push(c[0] + ' *' + c[1] + '*', '• ' + MA + ': ' + wP(p(A, c[2])) + ' | ' + wRs(A[c[2]]), '• ' + MES + ': ' + wP(p(M, c[2])) + ' | ' + wRs(M[c[2]]), (d > 0 ? '🔴 Aumento de *' : '🟢 Redução de *') + F1.format(Math.abs(d)) + ' p.p. | ' + wRs(Math.abs(dr)) + '*', '');
+      T.push(c[0] + ' *' + c[1] + '*', '• ' + MA + ': ' + wP(p(A, c[2])) + ' | ' + wRs(A[c[2]]), '• ' + MES + ': ' + wP(p(M, c[2])) + ' | ' + wRs(M[c[2]]), (d > 0 ? '🔴 Aumento de *' : '🟢 Redução de *') + F1.format(Math.abs(d)) + ' p.p. | ' + wRs(Math.abs(dr)) + '*');
+      var g = REGUA[c[2]].g, dm = p(M, c[2]) - g, dmr = dm / 100 * M.rb;
+      T.push((dm > 0 ? '⚠️ ' + MES + ' está *' + F1.format(dm) + ' p.p. acima da meta de ' + g + '%*, o que representa *' + wRs(dmr) + '*' : '✅ ' + MES + ' está *' + F1.format(-dm) + ' p.p. abaixo da meta de ' + g + '%* (folga de ' + wRs(-dmr) + ')') + '.');
+      if (c[2] !== 'cmv' && M.decimo > 1000) { var sd = (M[c[2]] - M.decimo) / M.rb * 100 - g; T.push('ℹ️ ' + (c[2] === 'cmo' ? 'O aumento é por conta da 1ª parcela do 13º' : 'Inclui a 1ª parcela do 13º') + ' (' + wRs(M.decimo) + '). Sem ela, o ' + (c[2] === 'cmo' ? 'CMO' : 'Prime Cost') + ' seria ' + wP((M[c[2]] - M.decimo) / M.rb * 100) + (sd > 0 ? ', ainda ' + F1.format(sd) + ' p.p. acima da meta (' + wRs(sd / 100 * M.rb) + ').' : ', ' + F1.format(-sd) + ' p.p. abaixo da meta.')); }
+      T.push('');
     });
     var dpc = M.pc - A.pc, dcmo = M.cmo - A.cmo;
     if (dpc > 0 && dcmo > 0) T.push('⚠️ O CMO representa aproximadamente *' + F0.format(Math.min(100, dcmo / dpc * 100)) + '% do aumento financeiro do Prime Cost*.');
-    if (M.decimo > 1000) T.push('ℹ️ O CMO de ' + MESES[m] + ' inclui a 1ª parcela do 13º (' + wRs(M.decimo) + '). Sem ela, o CMO seria ' + wP((M.cmo - M.decimo) / M.rb * 100) + ' e o Prime Cost, ' + wP((M.pc - M.decimo) / M.rb * 100) + '.');
     T.push('');
   }
   // desempenho
   var n = lojas.length, pre = lojas.filter(function (x) { return x.X.fim < 0; }), luc = lojas.filter(function (x) { return x.X.fim >= 0; });
   var acima = lojas.filter(function (x) { return p(x.X, 'ebitda') >= REGUA.ebitda.g; });
   T.push(SEP, '*Desempenho das ' + n + ' operações:*', '');
-  T.push('🔴 ' + wN(pre.length) + ' com prejuízo (resultado final) — ' + F0.format(pre.length / n * 100) + '%');
-  T.push('🟢 ' + wN(luc.length) + ' com lucro — ' + F0.format(luc.length / n * 100) + '%');
-  T.push('🎯 ' + wN(acima.length) + ' com margem operacional de ' + REGUA.ebitda.g + '% ou mais — ' + F0.format(acima.length / n * 100) + '%', '');
+  var nomes = function (arr) { return arr.map(function (x) { return x.n; }).join(', '); };
+  T.push('🔴 *' + wN(pre.length) + ' com prejuízo* (resultado final) — ' + F0.format(pre.length / n * 100) + '%', nomes(pre.sort(function (a, b) { return a.X.fim - b.X.fim; })), '');
+  T.push('🟢 *' + wN(luc.length) + ' com lucro* — ' + F0.format(luc.length / n * 100) + '%', nomes(luc.sort(function (a, b) { return b.X.fim - a.X.fim; })), '');
+  T.push('🎯 *' + wN(acima.length) + ' com margem operacional de ' + REGUA.ebitda.g + '% ou mais* — ' + F0.format(acima.length / n * 100) + '%', nomes(acima.sort(function (a, b) { return p(b.X, 'ebitda') - p(a.X, 'ebitda'); })), '');
   var top = function (tit, arr, fmt) { T.push(SEP, tit, ''); arr.forEach(function (x, i) { T.push(fmt(x, i)); }); T.push(''); };
   var ord = ['1º', '2º', '3º', '4º', '5º'], med = ['🥇', '🥈', '🥉'];
-  top('📦 *TOP 5 — PIORES CMVs*', lojas.slice().sort(function (a, b) { return p(b.X, 'cmv') - p(a.X, 'cmv'); }).slice(0, 5), function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'cmv')) + '*'; });
-  top('👥 *TOP 5 — PIORES CMOs*', lojas.slice().sort(function (a, b) { return p(b.X, 'cmo') - p(a.X, 'cmo'); }).slice(0, 5), function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'cmo')) + '*'; });
+  top('📦 *TOP 5 — PIORES CMVs*', lojas.slice().sort(function (a, b) { return p(b.X, 'cmv') - p(a.X, 'cmv'); }).slice(0, 5), function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'cmv')) + ' | ' + wRs(x.X.cmv) + '*'; });
+  top('👥 *TOP 5 — PIORES CMOs*', lojas.slice().sort(function (a, b) { return p(b.X, 'cmo') - p(a.X, 'cmo'); }).slice(0, 5), function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'cmo')) + ' | ' + wRs(x.X.cmo) + '*'; });
   top('🏆 *TOP 3 — MELHORES MARGENS OPERACIONAIS*', lojas.slice().sort(function (a, b) { return p(b.X, 'ebitda') - p(a.X, 'ebitda'); }).slice(0, 3), function (x, i) { return med[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'ebitda')) + ' | ' + wRs(x.X.ebitda) + '*'; });
   top('💰 *TOP 3 — MAIORES LUCROS (resultado final)*', lojas.slice().sort(function (a, b) { return b.X.fim - a.X.fim; }).slice(0, 3), function (x, i) { return med[i] + ' ' + x.n + ' — *' + wRs(x.X.fim) + ' | ' + wP(p(x.X, 'fim')) + '*'; });
   top('🚨 *TOP 3 — PIORES MARGENS OPERACIONAIS*', lojas.slice().sort(function (a, b) { return p(a.X, 'ebitda') - p(b.X, 'ebitda'); }).slice(0, 3), function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'ebitda')) + ' | ' + wRs(x.X.ebitda) + '*'; });

@@ -1244,6 +1244,7 @@
     <div class="navrow">
     <nav class="tabnav">
       <a href="#resumo">Resumo da rede</a>
+      <a href="#presidencia">DRE SAL - PRESIDÊNCIA</a>
       <a href="#mandala">Mandala</a>
       <a href="#semanal">iFood conferência</a>
       <a href="#voxel">DRE Voxel</a>
@@ -1608,6 +1609,20 @@
     <div class="point-list" id="actionList"></div>
   </section>
 
+  <section id="presidencia">
+    <iframe id="presFrame" title="DRE SAL - Presidência" style="width:100%; min-height:900px; border:0; border-radius:14px; background:#fbf7ef; display:block;" loading="lazy"></iframe>
+  </section>
+  <script>
+  (function(){
+    var fr = document.getElementById('presFrame'), sec = document.getElementById('presidencia'), vis = false;
+    setInterval(function(){
+      var on = !!(sec && sec.offsetParent!==null);
+      if(on && !vis){ fr.src = 'presidencia.html?r='+Date.now()+(location.hash.indexOf('#presidencia')===0 ? '' : ''); }   // recarrega a cada abertura: números sempre atuais
+      vis = on;
+      if(on){ try { var d = fr.contentDocument; if(d && d.body){ var h = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight); if(h && Math.abs(fr.offsetHeight - h) > 4) fr.style.height = h+'px'; } } catch(e){} }
+    }, 400);
+  })();
+  </script>
   <section id="setor">
     <div class="section-head">
       <h2>Comparação com o setor</h2>
@@ -4755,6 +4770,19 @@
     var o = {}; st.forEach(function(t, i){ o[t] = {v: base[i]/100, p: fT ? fb[i]/fT : 0}; }); return (dgRetInterAlC[mm] = o); }
   function dgRetInter(scope, m){ var t = 0; dgRetInterMeses(m).forEach(function(mm){ var al = dgRetInterAl(mm); scopeStores(scope).forEach(function(st){ t += al[st] ? al[st].v : 0; }); }); return -Math.round(t*100)/100; }
   function dgRetInterNota(scope, m){ if(scope!=='Consolidado'){ var ms = dgRetInterMeses(m); if(ms.length!==1) return 'rateio da rede pelo faturamento bruto de cada mês'; var al = dgRetInterAl(ms[0]), pp = 0; scopeStores(scope).forEach(function(st){ pp += al[st] ? al[st].p : 0; }); return 'rateio da rede pelo faturamento bruto · '+fmt2.format(pp*100)+'% do total retido nas contas Inter'; } var o = dgRetInterCt(m), p = []; DG_RET_INTER_CT.forEach(function(c){ if(o[c]) p.push(c+' '+dgR(o[c])); }); return 'retido nas contas Inter'+(p.length ? ' · '+p.join(' · ') : '')+' · por loja: rateio pelo faturamento bruto'; }
+  // DRE SAL - Presidência: dados vivos, no mesmo formato lido pela página da presidência (dgCalc por escopo e mês)
+  window.__presLive = function(){
+    var lojas = scopeStores('Consolidado'), esc = ['Consolidado','Marca:Biggs','Marca:Isaías','Marca:Robs','Marca:Mapoli'].concat(lojas), meses = [0,1,2,3,4,5,6,7,8,9,10,-1];
+    var v = {}, folha = {};
+    esc.forEach(function(e){ v[e] = {}; folha[e] = {};
+      meses.forEach(function(m){ var R = dgCalc(e, m, false), o = {}; for(var k in R.v) o[k] = (typeof R.v[k]==='number') ? Math.round(R.v[k]*100)/100 : R.v[k]; v[e][m] = o;
+        if(m>=7 || m===-1){ var f = {}; for(var l in R.leaf){ var x = R.leaf[l]; if(x!==null && x!==undefined && Math.abs(x)>=0.005) f[l] = x; } folha[e][m] = f; } }); });
+    var dg = DG.map(function(d){ return {id:d.id, t:d.t, sl:d.sl||null, k:d.k||null, hid:!!d.hid, f:d.f||null, of:d.of||null, obs:d.obs||null, c:d.c ? d.c.map(function(c){ return {n:c[0], d:c[1]||null}; }) : null}; });
+    var lbl = {}; for(var k in DG_IFOOD_LBL) lbl[k] = DG_IFOOD_LBL[k];
+    lbl['Retido Inter'] = 'retido nas contas Inter · por loja: rateio pelo faturamento bruto';
+    var n = new Date(), z = function(x){ return (x<10?'0':'')+x; };
+    return {v:v, folha:folha, DG:dg, lbl:lbl, parcial:VOXEL_PARCIAL, accFim:VOXEL_ACC_FIM, fonte:{url:location.origin+'/', lido:z(n.getDate())+'/'+z(n.getMonth()+1)+'/'+n.getFullYear()+' às '+n.getHours()+'h'+z(n.getMinutes())+' (ao vivo)', sha256:''}};
+  };
   var DG_NOV_RES_ZERO = {'Reserva do 13º (2%)':'zerada em novembro: a 1ª parcela do 13º paga entrou no CMO', 'Reserva de impostos (10%)':'zerada em novembro'};
   var DG_NOV_13 = {};   // 1ª parcela do 13º agora compõe o CMO (linha 13º Salário)   // 13º pago em novembro: só leitura (já coberto pela reserva de 2%)
   function dgNov13(scope){ var t = 0; scopeStores(scope).forEach(function(st){ t += DG_NOV_13[st]||0; }); if(scope==='Consolidado') t += DG_NOV_13.__rede||0; return Math.round(t*100)/100; }

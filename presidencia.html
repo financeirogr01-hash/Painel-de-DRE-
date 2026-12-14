@@ -212,6 +212,30 @@ td.f-cinza{background:var(--c-bg)!important;color:var(--c-tx)}
 .semaforo th,.semaforo td{padding:7px 8px}
 .semaforo .pct{display:block;font-family:var(--f-mono);font-weight:700}
 .semaforo .rs{display:block;font-size:11.5px;opacity:.85;font-family:var(--f-mono)}
+/* semáforo v2 (14/12) */
+.sem-barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}.sem-barra .chips{margin:0}
+.sem-barra .pcx-seg button{border-color:var(--linha-f);color:var(--texto)}.sem-barra .pcx-seg button[aria-pressed="true"]{background:var(--roxo);color:#fff}
+.sem2{font-size:12px}
+.sem2 th,.sem2 td{padding:5px 4px}
+.sem2 thead th{font-size:10px;letter-spacing:.03em;white-space:normal}
+.sem2 td.un{min-width:128px!important;width:140px;white-space:normal;font-size:12.5px}
+.sem2 td.un .logo-marca{width:34px;height:18px;margin-right:5px}
+.sem2 thead tr.blocos th{font-size:10px;letter-spacing:.06em;color:var(--roxo);background:#E9E2F5;text-align:center;white-space:normal;line-height:1.2}
+.sem2 thead th small{display:block;font-size:9.5px;text-transform:none;letter-spacing:0}
+.sem2 .g-ini{border-left:2px solid var(--roxo)}
+.sem2 td.sc{background:#fff!important;color:var(--texto);vertical-align:top}
+.sem2 td.sc b{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-family:var(--f-mono);font-size:12px;white-space:nowrap}
+.sem2 td.sc small{display:block;font-family:var(--f-mono);font-size:10px;text-align:right;color:var(--quieto);white-space:nowrap}
+.sem2 td.tot,.sem2 th.tot{background:#F4F0FA!important}
+.sem2 td.tot b{font-size:12.5px;color:var(--roxo)}
+.sem2 .dot{width:7px;height:7px;border-radius:50%;flex:none;background:#C9BFB0}
+.sem2 .f2-verde .dot{background:var(--v-dot)}.sem2 .f2-amarelo .dot{background:var(--a-dot)}.sem2 .f2-vermelho .dot{background:var(--r-dot)}
+.sem2 .f2-vermelho b{color:var(--r-tx)!important}
+.sem2 .sv{font-style:normal;font-weight:700;margin-left:3px}.sem2 .sv.bom{color:var(--v-tx)}.sem2 .sv.ruim{color:var(--r-tx)}
+.sem2 td.un small.olhar{display:block;font-size:10.5px;color:var(--r-tx);font-weight:600;margin-top:2px;white-space:normal}
+.sem2 tr.rede td.sc{background:#EFEAF8!important}.sem2 tr.rede td.un{background:var(--roxo)!important;color:#fff}
+.sem2 tr.marca td.sc,.sem2 tr.marca td.un{background:var(--creme-2)!important}
+.sem2 tr.loja td{border-bottom:1px solid var(--linha)}
 .logo-marca{display:inline-grid;place-items:center;width:44px;height:22px;border-radius:5px;margin-right:8px;vertical-align:middle;padding:2px 4px}
 .logo-marca img{max-width:100%;max-height:100%}
 .logo-marca.biggs,.logo-marca.robs{background:#fff;border:1px solid var(--linha)}
@@ -730,7 +754,7 @@ function sparkSVG(vals, extra, cor) {
 }
 function serie(e, f) { var r = []; for (var i = 0; i <= 10; i++) { var M = met(e, i); r.push(M ? f(M) : null); } return r; }
 
-var PCX = {sem13: false, mira: false, res13: false, rs: false, imp: false};   // card do Prime Cost: com/sem a 1ª parcela do 13º e a conta da mira de 50% (2027)
+var PCX = {sem13: false, mira: false, res13: false, rs: false, imp: false, sem13sem: false};   // card do Prime Cost: com/sem a 1ª parcela do 13º e a conta da mira de 50% (2027)
 function rsI(x, sinal) { if (!ok(x)) return nd(); var r = Math.round(x); return (r < 0 ? MENOS : (sinal && r > 0 ? '+' : '')) + 'R$ ' + F0.format(Math.abs(r)); }
 function htmlBans(e, m, M, F) {
   var h = '<div class="wrap"><div class="bans entra" data-ap="bans">';
@@ -953,30 +977,62 @@ function htmlDRE(e, m, M) {
 
 /* ---------------------------------------------------------------- loja a loja: o semáforo */
 var ordemSem = 'pior';
+// semáforo das unidades (14/12): com ou sem o 13º, mês anterior e variação, e os blocos da conta separados
+function semDec(M) {
+  if (!M || !(PCX.sem13sem && M.decimo > 1000 && M.m >= 0)) return M;
+  var o = {}; for (var k in M) o[k] = M[k]; var d = M.decimo;
+  o.cmof = M.cmof - d; o.cmo = M.cmo - d; o.pc = M.pc - d; o.fixos = M.fixos - d; o.ebitda = M.ebitda + d; o.sob = ok(M.sob) ? M.sob + d : M.sob; o.fim = ok(M.fim) ? M.fim + d : M.fim;
+  return o;
+}
+function semVar(cur, prev, bomSobe, ehPct) {
+  if (!ok(cur) || !ok(prev)) return '';
+  var d = ehPct ? cur - prev : (prev ? (cur - prev) / Math.abs(prev) * 100 : null); if (!ok(d)) return '';
+  var t = F1.format(Math.abs(d)); if (!/[1-9]/.test(t)) return '<i class="sv">=</i>';
+  var bom = d > 0 ? bomSobe : !bomSobe;
+  return '<i class="sv ' + (bom ? 'bom' : 'ruim') + '">' + (d > 0 ? '▲' : '▼') + t + (ehPct ? '' : '%') + '</i>';
+}
 function linhaSem(e, m, tipo) {
-  var M = met(e, m); if (!M) return {html: '<tr><td>' + esc(nomeEsc(e)) + '</td><td colspan="9" class="quieto">sem DRE no período</td></tr>', mo: 999};
-  var F = fat(e, m), cel = function (f, a, b) { return '<td class="f-' + f + '"><span class="pct">' + a + '</span>' + (b ? '<span class="rs">' + b + '</span>' : '') + '</td>'; };
-  var p = function (k) { return M[k] / M.rb * 100; }, olhar = [];
-  var fV = farolVenda(F.v25), fC = farolCusto(p('cmv'), REGUA.cmv.g), fO = farolCusto(p('cmo'), REGUA.cmo.g), fP = farolCusto(p('pc'), REGUA.pc.g), fF = farolCusto(p('fixo'), REGUA.fixo.g), fM = farolMargem(p('ebitda'), REGUA.ebitda.g);
-  var r = S.loja ? M.sob : M.fim, fR = farolResultado(r / M.rb * 100), Q = equilibrio(M);
-  if (fV === 'vermelho') olhar.push(DONO_CURTO.rb); if (fC === 'vermelho') olhar.push(DONO_CURTO.cmv); if (fO === 'vermelho') olhar.push(DONO_CURTO.cmo); if (fF === 'vermelho') olhar.push(DONO_CURTO.cf);
+  var M0 = met(e, m); if (!M0) return {html: '<tr><td>' + esc(nomeEsc(e)) + '</td><td colspan="11" class="quieto">sem DRE no período</td></tr>', mo: 999};
+  var M = semDec(M0), A = m > 0 ? semDec(met(e, m - 1)) : null, ma = m > 0 ? MC[m - 1] : '';
+  var F = fat(e, m), olhar = [];
+  var p = function (X, k) { return X && ok(X[k]) && X.rb ? X[k] / X.rb * 100 : null; };
+  var cel = function (f, main, cur, prev, bomSobe, cls, extra) {
+    var sub = A ? '<small>' + (ok(prev) ? F1.format(prev) : '—') + ' ' + semVar(cur, prev, bomSobe, true) + '</small>' : '';
+    return '<td class="sc f2-' + f + (cls ? ' ' + cls : '') + '"><b><i class="dot"></i>' + main + '</b>' + (extra ? '<small>' + extra + '</small>' : '') + sub + '</td>';
+  };
+  var fV = farolVenda(F.v25), fC = farolCusto(p(M, 'cmv'), REGUA.cmv.g), fO = farolCusto(p(M, 'cmo'), REGUA.cmo.g), fP = farolCusto(p(M, 'pc'), REGUA.pc.g),
+    fE = farolCusto(p(M, 'ent'), REGUA.ent.g), fF = farolCusto(p(M, 'fixo'), REGUA.fixo.g), fVa = farolCusto(p(M, 'var'), REGUA['var'].g), fM = farolMargem(p(M, 'ebitda'), REGUA.ebitda.g);
+  var r = S.loja ? M.sob : M.fim, rA = A ? (S.loja ? A.sob : A.fim) : null, fR = farolResultado(r / M.rb * 100), Q = equilibrio(M);
+  if (fV === 'vermelho') olhar.push(DONO_CURTO.rb); if (fC === 'vermelho') olhar.push(D.dono.cmv); if (fO === 'vermelho') olhar.push(D.dono.cmo); if (fF === 'vermelho') olhar.push(DONO_CURTO.cf);
+  olhar = olhar.filter(function (x, i, a) { return a.indexOf(x) === i; });
   var nome = tipo === 'marca' ? logoMarca(e.slice(6)) + esc(nomeEsc(e)) : tipo === 'rede' ? esc(nomeEsc(e)) : (logoMarca(D.marcaDe[e]) + esc(nomeLoja(e)));
-  var eq = Q.st === 'semPE' ? cel('vermelho', 'sem ponto', 'margem negativa') : Q.st === 'na' ? cel('cinza', 'n/d') : (Q.dif >= 0 ? cel('verde', rsC(Q.dif), 'folga') : cel('vermelho', rsC(-Q.dif), 'falta vender'));
-  var h = '<tr class="' + (tipo === 'loja' ? 'loja' : tipo) + '"' + (tipo !== 'rede' ? ' data-esc="' + esc(e) + '" tabindex="0"' : '') + '><td>' + nome + '</td>' +
-    cel(fV, rsC(M.rb), ok(F.v25) ? pctS(F.v25) + ' vs 2025' : 'sem 2025') + cel(fC, pct(p('cmv'))) + cel(fO, pct(p('cmo')), M.decimo > 1000 && m >= 0 ? pct((M.cmo - M.decimo) / M.rb * 100) + ' sem 13º' : '') + cel(fP, pct(p('pc'))) + cel(fF, pct(p('fixo'))) +
-    cel(fM, pct(p('ebitda')), rs(M.ebitda)) + cel(fR, rs(r), pct(r / M.rb * 100) + (M.fimEst && !S.loja ? ' · est.' : '')) + eq +
-    '<td class="olhar">' + (olhar.length ? esc(olhar.filter(function (x, i, a) { return a.indexOf(x) === i; }).join(' · ')) : '<span class="quieto">nenhum vermelho</span>') + '</td></tr>';
-  return {html: h, mo: p('ebitda'), M: M, Q: Q, e: e};
+  var tit = olhar.length && tipo === 'loja' ? ' title="Olhar os vermelhos: ' + esc(olhar.join(' · ')) + '"' : '';
+  var fat1 = '<td class="sc f2-' + fV + ' g-ini"><b><i class="dot"></i>' + rsC(M.rb) + '</b><small>' + (ok(F.a25) && F.a25 ? '2025 ' + semVar(M.rb, F.a25, true, false) : 'sem 2025') + '</small>' + (A ? '<small>' + ma + ' ' + semVar(M.rb, A.rb, true, false) + '</small>' : '') + '</td>';
+  var eq = Q.st === 'semPE' ? '<td class="sc f2-vermelho g-ini"><b><i class="dot"></i>sem ponto</b><small>margem negativa</small></td>' : Q.st === 'na' ? '<td class="sc f2-cinza g-ini"><b>n/d</b></td>' :
+    '<td class="sc f2-' + (Q.dif >= 0 ? 'verde' : 'vermelho') + ' g-ini"><b><i class="dot"></i>' + rsC(Math.abs(Q.dif)) + '</b><small>' + (Q.dif >= 0 ? 'folga' : 'falta') + '</small></td>';
+  var h = '<tr class="' + (tipo === 'loja' ? 'loja' : tipo) + '"' + (tipo !== 'rede' ? ' data-esc="' + esc(e) + '" tabindex="0"' : '') + tit + '><td class="un">' + nome + '</td>' + fat1 +
+    cel(fC, pct(p(M, 'cmv')), p(M, 'cmv'), p(A, 'cmv'), false, 'g-ini') + cel(fO, pct(p(M, 'cmo')), p(M, 'cmo'), p(A, 'cmo'), false) + cel(fP, pct(p(M, 'pc')), p(M, 'pc'), p(A, 'pc'), false, 'tot') +
+    cel(fE, pct(p(M, 'ent')), p(M, 'ent'), p(A, 'ent'), false, 'g-ini') + cel(fF, pct(p(M, 'fixo')), p(M, 'fixo'), p(A, 'fixo'), false) + cel(fVa, pct(p(M, 'var')), p(M, 'var'), p(A, 'var'), false) +
+    cel(fM, pct(p(M, 'ebitda')), p(M, 'ebitda'), p(A, 'ebitda'), true, 'tot') +
+    (S.loja ? '' : cel('cinza', pct(p(M, 'roy')), p(M, 'roy'), p(A, 'roy'), false, 'g-ini')) +
+    '<td class="sc f2-' + fR + ' tot' + (S.loja ? ' g-ini' : '') + '"><b><i class="dot"></i>' + rs(r) + '</b><small>' + pct(r / M.rb * 100) + (M.fimEst && !S.loja ? ' · est.' : '') + '</small>' + (A && ok(rA) ? '<small>' + ma + ' ' + rsC(rA) + '</small>' : '') + '</td>' + eq + '</tr>';
+  return {html: h, mo: p(M, 'ebitda'), M: M, Q: Q, e: e};
 }
 function htmlSemaforo(e, m) {
   var L = lojasDo(e), stats = L.map(function (l) { return linhaSem(l, m, 'loja'); });
   var naRegua = stats.filter(function (s) { return s.M && s.mo >= REGUA.ebitda.g; }).length;
   var abaixo = stats.filter(function (s) { return s.Q && (s.Q.st === 'abaixo' || s.Q.st === 'semPE'); }), falta = 0; abaixo.forEach(function (s) { if (s.Q.st === 'abaixo') falta += -s.Q.dif; });
   var com = stats.filter(function (s) { return s.M; }).sort(function (a, b) { return b.mo - a.mo; });
-  var h = '<div class="chips"><span class="chip"><b>' + naRegua + ' de ' + com.length + '</b> lojas com margem operacional de 8% ou mais</span>' +
+  var tem13 = m >= 0 && (met(e, m) || {}).decimo > 1000;
+  var h = '<div class="sem-barra">' + (tem13 ? '<div class="pcx-seg" role="group" aria-label="13º no semáforo"><button type="button" data-pcx="scom" aria-pressed="' + !PCX.sem13sem + '">Com o 13º</button><button type="button" data-pcx="ssem" aria-pressed="' + !!PCX.sem13sem + '">Sem o 13º</button></div>' : '') +
+    '<div class="chips"><span class="chip"><b>' + naRegua + ' de ' + com.length + '</b> lojas com margem operacional de 8% ou mais</span>' +
     '<span class="chip"><b>' + abaixo.length + '</b> abaixo do ponto de equilíbrio' + (falta ? ', faltam <b>' + rs(falta) + '</b> de venda somados' : '') + '</span>' +
-    (com.length > 1 ? '<span class="chip">A média esconde: de <b>' + pct(com[0].mo) + '</b> (' + esc(nomeLoja(com[0].e)) + ') a <b>' + pct(com[com.length - 1].mo) + '</b> (' + esc(nomeLoja(com[com.length - 1].e)) + ')</span>' : '') + '</div>';
-  h += '<div class="tabela-rolo"><table class="semaforo"><thead><tr><th>Unidade</th><th>Faturamento</th><th>CMV</th><th>CMO</th><th>Prime</th><th>Conta fixa</th><th>Margem op.</th><th>' + (S.loja ? 'Sobra' : 'Resultado final') + '</th><th>Equilíbrio</th><th>Quem olha os vermelhos</th></tr></thead><tbody>';
+    (com.length > 1 ? '<span class="chip">A média esconde: de <b>' + pct(com[0].mo) + '</b> (' + esc(nomeLoja(com[0].e)) + ') a <b>' + pct(com[com.length - 1].mo) + '</b> (' + esc(nomeLoja(com[com.length - 1].e)) + ')</span>' : '') + '</div></div>';
+  h += '<div class="tabela-rolo"><table class="semaforo sem2"><thead>' +
+    '<tr class="blocos"><th rowspan="2">Unidade<small>embaixo: ' + (m > 0 ? MC[m - 1] + ' e a variação' : '') + '</small></th><th class="g-ini">Venda</th><th colspan="3" class="g-ini">CMV + CMO = Prime Cost</th><th colspan="4" class="g-ini">− entregas, conta fixa e variável = Margem operacional</th>' +
+    (S.loja ? '<th class="g-ini">Sobra</th>' : '<th colspan="2" class="g-ini">− royalties = Resultado final</th>') + '<th rowspan="2" class="g-ini">Equilíbrio</th></tr>' +
+    '<tr><th class="g-ini">Faturamento</th><th class="g-ini">CMV</th><th>CMO' + (PCX.sem13sem && tem13 ? '<small>sem 13º</small>' : '') + '</th><th class="tot">= Prime</th><th class="g-ini">Entregas</th><th>Conta fixa</th><th>Conta var.</th><th class="tot">= Margem op.</th>' +
+    (S.loja ? '<th class="tot g-ini">= Sobra</th>' : '<th class="g-ini">Royalties</th><th class="tot">= Resultado</th>') + '</tr></thead><tbody>';
   if (e === 'Consolidado') h += linhaSem('Consolidado', m, 'rede').html;
   var marcas = e === 'Consolidado' ? D.marcas : [e.slice(6)];
   marcas.forEach(function (mk) {
@@ -984,7 +1040,7 @@ function htmlSemaforo(e, m) {
     if (lojasDo(me).length > 1) h += linhaSem(me, m, 'marca').html;
     ls.sort(function (a, b) { return ordemSem === 'pior' ? a.mo - b.mo : D.lojas.indexOf(a.e) - D.lojas.indexOf(b.e); }).forEach(function (s) { h += s.html; });
   });
-  return h + '</tbody></table></div><p class="nota">Clique numa loja pra abrir a DRE dela. Régua: CMV 30%, CMO 25%, Prime ' + REGUA.pc.g + '% e conta fixa 10% (verde até 1 ponto acima, amarelo até 5, vermelho acima disso); margem operacional verde com 8% ou mais e vermelha no prejuízo; faturamento contra o mesmo mês de 2025, nas mesmas lojas (amarelo até 10% abaixo); resultado verde de zero pra cima. Equilíbrio: venda mínima = (CMO + conta fixa + variável) ÷ margem de contribuição sem os royalties, a mesma conta da mandala do painel.</p>';
+  return h + '</tbody></table></div><p class="nota">Clique numa loja pra abrir a DRE dela. Em cada célula: o mês, e embaixo o mês anterior com a variação (▲▼ em pontos; no faturamento e no resultado, em %). Verde = melhorou, vermelho = piorou. Bolinha: o farol da régua — CMV 30%, CMO 25%, Prime ' + REGUA.pc.g + '%, entregas ' + REGUA.ent.g + '%, conta fixa 10%, variável 5% (verde até 1 ponto acima, amarelo até 5, vermelho acima disso); margem operacional verde com 8% ou mais; resultado verde de zero pra cima. Equilíbrio: venda mínima = (CMO + conta fixa + variável) ÷ margem de contribuição sem os royalties.</p>';
 }
 function htmlLojaContra(e, m) {
   var M = met(e, m), Mm = met('Marca:' + D.marcaDe[e], m), Mr = met('Consolidado', m);
@@ -2149,7 +2205,7 @@ document.addEventListener('click', function (ev) {
   if (t.hasAttribute('data-pq-ver')) { irPara(t.getAttribute('data-pq-ver')); return; }
   if (t.hasAttribute('data-pq-imprimir')) { PQ.treino = false; PQ.vistas = {}; render({semAnima: true}); setTimeout(function () { window.print(); }, 80); return; }
   if (t.hasAttribute('data-dif')) { if (ev.target.closest('.pipa')) return; var dk = t.getAttribute('data-dif'); DIFX = DIFX === dk ? null : dk; render({semAnima: true, ancora: 'g-dif'}); return; }
-  if (t.hasAttribute('data-pcx')) { var px = t.getAttribute('data-pcx'); if (px === 'imp') PCX.imp = !PCX.imp; else if (px === 'rs') PCX.rs = !PCX.rs; else if (px === 'mira') PCX.mira = !PCX.mira; else if (px === 'rcom' || px === 'rsem') PCX.res13 = px === 'rsem'; else PCX.sem13 = px === 'sem'; render({semAnima: true}); return; }
+  if (t.hasAttribute('data-pcx')) { var px = t.getAttribute('data-pcx'); if (px === 'scom' || px === 'ssem') { PCX.sem13sem = px === 'ssem'; render({semAnima: true, ancora: 'g-loja'}); return; } if (px === 'imp') PCX.imp = !PCX.imp; else if (px === 'rs') PCX.rs = !PCX.rs; else if (px === 'mira') PCX.mira = !PCX.mira; else if (px === 'rcom' || px === 'rsem') PCX.res13 = px === 'rsem'; else PCX.sem13 = px === 'sem'; render({semAnima: true}); return; }
   if (t.hasAttribute('data-mes')) { S.m = +t.getAttribute('data-mes'); render(); return; }
   if (t.hasAttribute('data-abre')) { var id = t.getAttribute('data-abre'); abertosDRE[id] = !abertosDRE[id]; render({semAnima: true}); return; }
   if (t.hasAttribute('data-esc')) { S.e = t.getAttribute('data-esc'); render({topo: true}); return; }

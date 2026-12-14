@@ -731,6 +731,7 @@ function htmlBans(e, m, M, F) {
   var cmoV = M.cmo - (sem ? M.decimo : 0), alvo50 = REGUA.pc.mira / 100 * M.rb;
   h += '<article class="ban c-pimenta"><span class="rot">Prime Cost (CMV + CMO)' + (tem13 ? (sem ? ' · sem o 13º' : ' · com o 13º') : '') + '</span><span class="valor">' + pct(pc) + '</span>' + estadoChip(fpc) +
     '<span class="sub pcx-um">CMV <b class="pcx-rs" data-pcx="rs" role="button" tabindex="0" title="Ver em reais">' + pct(M.cmv / M.rb * 100) + '</b> + CMO <b class="pcx-rs" data-pcx="rs" role="button" tabindex="0" title="Ver em reais">' + pct(cmoV / M.rb * 100) + '</b></span>' +
+    '<span class="sub pcx-um">Total Prime Cost <b>' + rsI(pcV) + '</b></span>' +
     (PCX.rs ? '<ul class="lista pcx-det"><li><span>CMV</span><span class="num">' + rsI(M.cmv) + '</span></li><li><span>CMO' + (sem ? ', sem o 13º' : '') + '</span><span class="num">' + rsI(cmoV) + '</span></li><li><span>Prime Cost</span><span class="num">' + rsI(pcV) + '</span></li></ul>' : '') +
     (tem13 ? '<div class="pcx-seg" role="group" aria-label="13º no Prime Cost"><button type="button" data-pcx="com" aria-pressed="' + !sem + '">Com o 13º</button><button type="button" data-pcx="sem" aria-pressed="' + sem + '">Sem o 13º</button></div>' : '') +
     '<ul class="lista"><li><span>' + (d55 > 0 ? 'Acima' : 'Abaixo') + ' da meta interna de ' + REGUA.pc.g + '%</span><span class="num">' + rsI(Math.abs(d55)) + '</span></li>' +

@@ -77,6 +77,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .ban .lista li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid rgba(255,255,255,.2);padding-top:3px;margin-top:3px}
 .ban.c-pimenta .lista li{border-top-color:rgba(26,20,16,.2)}
 .ban .lista .num{font-weight:700}
+.pcx-seg{display:inline-flex;gap:4px;margin-top:2px}.pcx-seg button{font:inherit;font-size:12px;font-weight:700;border:1px solid rgba(26,20,16,.35);background:transparent;color:inherit;border-radius:999px;padding:3px 10px;cursor:pointer}.pcx-seg button[aria-pressed="true"]{background:rgba(26,20,16,.85);color:#fff}
+.ban .lista li.pcx-mira{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.ban .lista li.pcx-conta{display:block;font-size:12px;opacity:.95;white-space:normal}.ban .lista li.pcx-conta span{white-space:normal;overflow-wrap:anywhere}.ban .lista li>span:first-child{min-width:0;overflow-wrap:anywhere}
 .ban .dono{margin-top:auto;font-size:12px;opacity:.88}
 .ban svg.spark{height:34px;width:100%;margin-top:2px;overflow:visible}
 .estado{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;background:#fff;color:var(--texto);border-radius:999px;padding:3px 10px 3px 8px;font-size:12px;font-weight:700}
@@ -669,7 +671,7 @@ function difs(M) {
   var L = [];
   [['cmv', 'cmv'], ['cmo', 'cmo'], ['fixo', 'fixo'], ['var', 'var'], ['ent', 'ent'], ['ded', 'ded']].forEach(function (x) {
     var k = x[0], R = REGUA[k], v = M[k]; if (!ok(v)) return;
-    var p = v / M.rb * 100, d = (p - R.g) / 100 * M.rb; L.push({k: k, nome: R.nome, dono: R.dono, p: p, g: R.g, pp: p - R.g, dif: d});
+    var p = v / M.rb * 100, d = (p - R.g) / 100 * M.rb; L.push({k: k, v: v, nome: R.nome, dono: R.dono, p: p, g: R.g, pp: p - R.g, dif: d});
   });
   L.sort(function (a, b) { return b.dif - a.dif; });
   return L;
@@ -707,33 +709,38 @@ function sparkSVG(vals, extra, cor) {
 }
 function serie(e, f) { var r = []; for (var i = 0; i <= 10; i++) { var M = met(e, i); r.push(M ? f(M) : null); } return r; }
 
+var PCX = {sem13: false, mira: false};   // card do Prime Cost: com/sem a 1ª parcela do 13º e a conta da mira de 50% (2027)
+function rsI(x, sinal) { if (!ok(x)) return nd(); var r = Math.round(x); return (r < 0 ? MENOS : (sinal && r > 0 ? '+' : '')) + 'R$ ' + F0.format(Math.abs(r)); }
 function htmlBans(e, m, M, F) {
   var h = '<div class="wrap"><div class="bans entra" data-ap="bans">';
   // 1 faturamento
   var fv = farolVenda(F.v25), q25 = (m === -1 ? 'Mesmo período' : cap(MESES[m])) + ' de 2025';
-  h += '<article class="ban c-louro"><span class="rot">Faturamento bruto</span><span class="valor">' + rsC(M.rb) + '</span>' +
+  h += '<article class="ban c-louro"><span class="rot">Faturamento bruto</span><span class="valor">' + rsI(M.rb) + '</span>' +
     (ok(F.v25) ? estadoChip(fv, (fv === 'verde' ? 'acima' : 'abaixo') + (F.mesmas ? ' nas mesmas lojas' : ' de 2025')) : estadoChip('cinza', 'sem 2025 no período')) +
     '<ul class="lista">' +
-    (ok(F.vsA25) ? '<li><span>' + q25 + ' ' + rsC(F.a25) + '</span><span class="num">' + pctS(F.vsA25) + '</span></li>' : '') +
+    (ok(F.vsA25) ? '<li><span>' + q25 + ' ' + rsI(F.a25) + '</span><span class="num">' + pctS(F.vsA25) + '</span></li>' : '') +
     (ok(F.vsAnt) ? '<li><span>Contra ' + MESES[m - 1] + '</span><span class="num">' + pctS(F.vsAnt) + '</span></li>' : '') +
     (F.mesmas ? '<li><span>Mesmas lojas, sem a ' + esc(F.novas.map(nomeLoja).join(', ')) + '</span><span class="num">' + pctS(F.vsMl) + '</span></li>' : '') +
-    (ok(F.triVs25) && F.triMeses.length > 1 ? '<li><span>Trimestre (' + F.triMeses.map(function (i) { return MC[i]; }).join(' e ') + ') contra 2025</span><span class="num">' + pctS(F.triVs25) + '</span></li>' : '') +
     '</ul>' + sparkSVG(serie(e, function (X) { return X.rb; }), (function () { var a = []; for (var i = 0; i <= 10; i++) a.push(ano25(lojasDo(e), [i]) || null); return a; })()) +
     '<span class="dono">Dono: ' + esc(D.dono.rb) + ' · linha tracejada: 2025</span></article>';
-  // 2 prime cost
-  var pc = M.pc / M.rb * 100, fpc = farolCusto(pc, REGUA.pc.g), d55 = (pc - REGUA.pc.g) / 100 * M.rb, d50 = (pc - REGUA.pc.mira) / 100 * M.rb;
-  h += '<article class="ban c-pimenta"><span class="rot">Prime Cost (CMV + CMO)</span><span class="valor">' + pct(pc) + '</span>' + estadoChip(fpc) +
-    '<span class="sub">CMV <b>' + pct(M.cmv / M.rb * 100) + '</b> + CMO <b>' + pct(M.cmo / M.rb * 100) + '</b> · ' + rsC(M.pc) + '</span>' +
-    '<ul class="lista"><li><span>Contra a meta interna de ' + REGUA.pc.g + '%</span><span class="num">' + rsC(d55, true) + '</span></li>' +
-    '<li><span>Contra a mira de ' + REGUA.pc.mira + '%</span><span class="num">' + rsC(d50, true) + '</span></li>' +
-    (M.decimo > 1000 && m >= 0 ? '<li><span>Sem a 1ª parcela do 13º</span><span class="num">' + pct((M.pc - M.decimo) / M.rb * 100) + '</span></li>' : '') +
+  // 2 prime cost (clicável: com ou sem a 1ª parcela do 13º; a mira de 50% de 2027 abre a conta)
+  var tem13 = M.decimo > 1000 && m >= 0, sem = tem13 && PCX.sem13, pcV = M.pc - (sem ? M.decimo : 0);
+  var pc = pcV / M.rb * 100, fpc = farolCusto(pc, REGUA.pc.g), d55 = (pc - REGUA.pc.g) / 100 * M.rb, d50 = (pc - REGUA.pc.mira) / 100 * M.rb;
+  var cmoV = M.cmo - (sem ? M.decimo : 0), alvo50 = REGUA.pc.mira / 100 * M.rb;
+  h += '<article class="ban c-pimenta"><span class="rot">Prime Cost (CMV + CMO)' + (tem13 ? (sem ? ' · sem o 13º' : ' · com o 13º') : '') + '</span><span class="valor">' + pct(pc) + '</span>' + estadoChip(fpc) +
+    '<span class="sub">CMV <b>' + pct(M.cmv / M.rb * 100) + '</b> + CMO <b>' + pct(cmoV / M.rb * 100) + '</b> · ' + rsI(pcV) + '</span>' +
+    (tem13 ? '<div class="pcx-seg" role="group" aria-label="13º no Prime Cost"><button type="button" data-pcx="com" aria-pressed="' + !sem + '">Com o 13º</button><button type="button" data-pcx="sem" aria-pressed="' + sem + '">Sem o 13º</button></div>' : '') +
+    '<ul class="lista"><li><span>Contra a meta interna de ' + REGUA.pc.g + '%</span><span class="num">' + rsI(d55, true) + '</span></li>' +
+    '<li class="pcx-mira" data-pcx="mira" role="button" tabindex="0" aria-expanded="' + PCX.mira + '"><span>' + (PCX.mira ? '▾' : '▸') + ' Na mira de ' + REGUA.pc.mira + '% (2027)</span><span class="num">' + rsI(d50, true) + '</span></li>' +
+    (PCX.mira ? '<li class="pcx-conta"><span>Prime Cost em ' + REGUA.pc.mira + '% = ' + rsI(alvo50) + ' (' + REGUA.pc.mira + '% de ' + rsI(M.rb) + '). Hoje: ' + rsI(pcV) + (sem ? ', sem o 13º' : tem13 ? ', com o 13º' : '') + '. ' + (d50 > 0 ? 'Falta cortar ' + rsI(d50) + ' (' + pts(pc - REGUA.pc.mira).replace(/^\+/, '') + ').' : 'Já está na mira, com folga de ' + rsI(-d50) + '.') + '</span></li>' : '') +
+    (tem13 ? '<li><span>' + (sem ? 'Com' : 'Sem') + ' a 1ª parcela do 13º (' + rsI(M.decimo) + ')</span><span class="num">' + pct((sem ? M.pc : M.pc - M.decimo) / M.rb * 100) + '</span></li>' : '') +
     '<li><span>Benchmarking de mercado (Abrasel): Brasil 60% | Londrina 65%.</span><span></span></li></ul>' +
     sparkSVG(serie(e, function (X) { return X.pc / X.rb * 100; })) + '<span class="dono">Dono: ' + esc(REGUA.pc.dono) + '</span></article>';
   // 3 margem operacional
   var mo = M.ebitda / M.rb * 100, fmo = farolMargem(mo, REGUA.ebitda.g), Mant = m > 0 ? met(e, m - 1) : null;
   h += '<article class="ban c-alecrim"><span class="rot">Margem operacional</span><span class="valor">' + pct(mo) + '</span>' + estadoChip(fmo) +
     '<span class="sub"><b>' + rs(M.ebitda) + '</b> depois de CMV, CMO, entregas, conta fixa e variável, antes dos royalties</span>' +
-    '<ul class="lista"><li><span>Régua</span><span class="num">8% ou mais</span></li>' +
+    '<ul class="lista"><li><span>Régua interna</span><span class="num">8% ou mais</span></li><li><span>Régua de mercado</span><span class="num">8%</span></li>' +
     (Mant ? '<li><span>' + cap(MESES[m - 1]) + '</span><span class="num">' + pct(Mant.ebitda / Mant.rb * 100) + '</span></li>' : '') +
     (M.decimo > 1000 && m >= 0 ? '<li><span>Sem a 1ª parcela do 13º</span><span class="num">' + pct((M.ebitda + M.decimo) / M.rb * 100) + '</span></li>' : '') +
     '<li><span>Mercado: 8 a 15% saudável</span><span class="num">mediana 6 a 9%</span></li></ul>' +
@@ -798,7 +805,7 @@ function htmlDif(e, m, M) {
   var h = '<div class="dif-eixo"><span>Linha e dono</span><span><span>folga</span><span>acima da régua</span></span><span style="text-align:right">diferença</span></div><div class="dif">';
   L.forEach(function (x) {
     var w = Math.abs(x.dif) / mx * 50;
-    h += '<div class="dif-linha"><div class="nome"><b>' + esc(x.nome) + ' · ' + pct(x.p) + '</b><small>régua ' + F1.format(x.g) + '% · ' + esc(x.dono) + '</small></div>' +
+    h += '<div class="dif-linha"><div class="nome"><b>' + esc(x.nome) + ' · ' + pct(x.p) + ' · ' + rs(Math.abs(x.v)) + '</b><small>régua ' + F1.format(x.g) + '% = ' + rs(x.g / 100 * M.rb) + ' · ' + esc(x.dono) + '</small></div>' +
       '<div class="dif-barra"><span class="eixo"></span><span class="b ' + (x.dif > 0 ? 'mais' : 'menos') + '" style="width:' + w.toFixed(2) + '%"></span></div>' +
       '<div class="val"><b class="' + (x.dif > 0 ? 'mais' : 'menos') + '">' + rsS(x.dif) + '</b>' + pts(x.pp) + '</div>';
     if (x.k === 'cmo' && M.decimo > 1000 && m >= 0) { var sem = x.dif - M.decimo; h += '<div class="leit">Dentro do CMO estão ' + rs(M.decimo) + ' da 1ª parcela do 13º. Sem ela, o CMO fica em ' + pct((M.cmo - M.decimo) / M.rb * 100) + ': ' + (sem > 0 ? rs(sem) + ' acima' : rs(-sem) + ' abaixo') + ' da régua de 25%.</div>'; }
@@ -2057,7 +2064,7 @@ function render(opts) {
 }
 
 document.addEventListener('click', function (ev) {
-  var t = ev.target.closest('button, [data-abre], [data-esc], [data-sim-abre], tr[data-esc]'); if (!t) return;
+  var t = ev.target.closest('button, [data-pcx], [data-abre], [data-esc], [data-sim-abre], tr[data-esc]'); if (!t) return;
   if (t.hasAttribute('data-modo')) { S.v = t.getAttribute('data-modo'); if (S.v === 'perguntas' && PQ.ultimo) render({ancora: 'pq-' + PQ.ultimo}); else render({topo: true}); return; }
   if (t.hasAttribute('data-pq-tema')) { PQ.tema = t.getAttribute('data-pq-tema'); render({semAnima: true, ancora: 'pq-lista'}); return; }
   if (t.hasAttribute('data-pq-so')) { PQ.so = !PQ.so; render({semAnima: true, ancora: 'pq-lista'}); return; }
@@ -2066,6 +2073,7 @@ document.addEventListener('click', function (ev) {
   if (t.hasAttribute('data-pq-vai')) { PQ.tema = 'todos'; PQ.so = false; PQ.busca = ''; render({semAnima: true, ancora: 'pq-' + t.getAttribute('data-pq-vai')}); return; }
   if (t.hasAttribute('data-pq-ver')) { irPara(t.getAttribute('data-pq-ver')); return; }
   if (t.hasAttribute('data-pq-imprimir')) { PQ.treino = false; PQ.vistas = {}; render({semAnima: true}); setTimeout(function () { window.print(); }, 80); return; }
+  if (t.hasAttribute('data-pcx')) { var px = t.getAttribute('data-pcx'); if (px === 'mira') PCX.mira = !PCX.mira; else PCX.sem13 = px === 'sem'; render({semAnima: true}); return; }
   if (t.hasAttribute('data-mes')) { S.m = +t.getAttribute('data-mes'); render(); return; }
   if (t.hasAttribute('data-abre')) { var id = t.getAttribute('data-abre'); abertosDRE[id] = !abertosDRE[id]; render({semAnima: true}); return; }
   if (t.hasAttribute('data-esc')) { S.e = t.getAttribute('data-esc'); render({topo: true}); return; }
@@ -2089,7 +2097,7 @@ document.addEventListener('click', function (ev) {
 document.addEventListener('keydown', function (ev) {
   if (ev.key !== 'Enter' && ev.key !== ' ') return;
   var t = ev.target; if (t.tagName === 'INPUT' || t.tagName === 'BUTTON' || t.tagName === 'SELECT') return;
-  if (t.hasAttribute('data-abre') || t.hasAttribute('data-esc') || t.classList.contains('seta')) { ev.preventDefault(); t.click(); }
+  if (t.hasAttribute('data-pcx') || t.hasAttribute('data-abre') || t.hasAttribute('data-esc') || t.classList.contains('seta')) { ev.preventDefault(); t.click(); }
 });
 document.addEventListener('change', function (ev) {
   var t = ev.target;

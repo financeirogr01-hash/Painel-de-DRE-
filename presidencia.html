@@ -719,7 +719,7 @@ function htmlBans(e, m, M, F) {
     (ok(F.v25) ? estadoChip(fv, (fv === 'verde' ? 'acima' : 'abaixo') + (F.mesmas ? ' nas mesmas lojas' : ' de 2025')) : estadoChip('cinza', 'sem 2025 no período')) +
     '<ul class="lista">' +
     (ok(F.vsA25) ? '<li><span>' + q25 + ' ' + rsI(F.a25) + '</span><span class="num">' + pctS(F.vsA25) + '</span></li>' : '') +
-    (ok(F.vsAnt) ? '<li><span>Contra ' + MESES[m - 1] + '</span><span class="num">' + pctS(F.vsAnt) + '</span></li>' : '') +
+    (ok(F.vsAnt) ? '<li><span>Contra ' + MESES[m - 1] + ' de 2026</span><span class="num">' + pctS(F.vsAnt) + '</span></li>' : '') +
     (F.mesmas ? '<li><span>Mesmas lojas, sem a ' + esc(F.novas.map(nomeLoja).join(', ')) + '</span><span class="num">' + pctS(F.vsMl) + '</span></li>' : '') +
     '</ul>' + sparkSVG(serie(e, function (X) { return X.rb; }), (function () { var a = []; for (var i = 0; i <= 10; i++) a.push(ano25(lojasDo(e), [i]) || null); return a; })()) +
     '<span class="dono">Dono: ' + esc(D.dono.rb) + ' · linha tracejada: 2025</span></article>';

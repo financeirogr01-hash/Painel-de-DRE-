@@ -849,6 +849,7 @@ function htmlDRE(e, m, M) {
   var h = '<div class="tabela-rolo"><table class="dre"><thead><tr><th>Linha</th><th>Realizado</th><th>% do bruto</th><th>Régua</th><th>Diferença</th><th>' + (Mant ? cap(MC[m - 1]) + ' (%)' : '') + '</th><th>Farol</th></tr></thead><tbody>';
   ORDEM.forEach(function (o) {
     if (S.loja && o.diretoria) return;
+    if (!S.loja && o.id === 'sob') return;   // a sobra repete a margem operacional (14/12); fica só na versão da loja
     var v = valOrdem(M, o.id); if (o.soSeTem && !(ok(v) && Math.abs(v) >= 1)) return;
     var p = ok(v) ? v / M.rb * 100 : null, R = o.regua ? REGUA[o.regua] : null, reg = '', dif = '', far = '';
     if (o.id === 'rb') {

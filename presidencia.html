@@ -77,7 +77,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .ban .lista li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid rgba(255,255,255,.2);padding-top:3px;margin-top:3px}
 .ban.c-pimenta .lista li{border-top-color:rgba(26,20,16,.2)}
 .ban .lista .num{font-weight:700}
-.pcx-seg{display:inline-flex;gap:4px;margin-top:2px}.pcx-seg button{font:inherit;font-size:12px;font-weight:700;border:1px solid rgba(26,20,16,.35);background:transparent;color:inherit;border-radius:999px;padding:3px 10px;cursor:pointer}.pcx-seg button[aria-pressed="true"]{background:rgba(26,20,16,.85);color:#fff}
+.pcx-seg{display:inline-flex;gap:4px;margin-top:2px}.pcx-seg button{font:inherit;font-size:12px;font-weight:700;border:1px solid rgba(26,20,16,.35);background:transparent;color:inherit;border-radius:999px;padding:3px 10px;cursor:pointer}.pcx-seg button[aria-pressed="true"]{background:rgba(26,20,16,.85);color:#fff}.pcx-seg.claro button{border-color:rgba(255,255,255,.6)}.pcx-seg.claro button[aria-pressed="true"]{background:#fff;color:#7a1830}
 .ban .lista li.pcx-mira{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.ban .lista li.pcx-conta{display:block;font-size:12px;opacity:.95;white-space:normal}.ban .lista li.pcx-conta span{white-space:normal;overflow-wrap:anywhere}.ban .lista li>span:first-child{min-width:0;overflow-wrap:anywhere}
 .ban .dono{margin-top:auto;font-size:12px;opacity:.88}
 .ban svg.spark{height:34px;width:100%;margin-top:2px;overflow:visible}
@@ -709,7 +709,7 @@ function sparkSVG(vals, extra, cor) {
 }
 function serie(e, f) { var r = []; for (var i = 0; i <= 10; i++) { var M = met(e, i); r.push(M ? f(M) : null); } return r; }
 
-var PCX = {sem13: false, mira: false};   // card do Prime Cost: com/sem a 1ª parcela do 13º e a conta da mira de 50% (2027)
+var PCX = {sem13: false, mira: false, res13: false};   // card do Prime Cost: com/sem a 1ª parcela do 13º e a conta da mira de 50% (2027)
 function rsI(x, sinal) { if (!ok(x)) return nd(); var r = Math.round(x); return (r < 0 ? MENOS : (sinal && r > 0 ? '+' : '')) + 'R$ ' + F0.format(Math.abs(r)); }
 function htmlBans(e, m, M, F) {
   var h = '<div class="wrap"><div class="bans entra" data-ap="bans">';
@@ -751,13 +751,13 @@ function htmlBans(e, m, M, F) {
       '<ul class="lista"><li><span>Versão da loja: sem royalties e retiradas</span><span></span></li></ul>' +
       sparkSVG(serie(e, function (X) { return X.sob / X.rb * 100; })) + '<span class="dono">Dono: ' + esc(D.dono.sob) + '</span></article>';
   } else {
-    var fi = M.fim / M.rb * 100;
-    h += '<article class="ban c-manj"><span class="rot">Resultado final' + (M.fimEst ? ' (estimado)' : '') + '</span><span class="valor">' + rs(M.fim) + '</span>' + estadoChip(farolResultado(fi)) +
-      '<span class="sub">' + pct(fi) + ' · de cada R$ 100, ' + (M.fim >= 0 ? 'sobraram ' : 'faltaram ') + '<b>' + cem(fi) + '</b></span>' +
+    var t13 = M.decimo > 1000 && m >= 0, s13 = t13 && PCX.res13, fimV = M.fim + (s13 ? M.decimo : 0), fi = fimV / M.rb * 100;
+    h += '<article class="ban c-manj"><span class="rot">Resultado final' + (M.fimEst ? ' (estimado)' : '') + (t13 ? (s13 ? ' · sem o 13º' : ' · com o 13º') : '') + '</span><span class="valor">' + rs(fimV) + '</span>' + estadoChip(farolResultado(fi)) +
+      '<span class="sub">' + pct(fi) + ' · de cada R$ 100, ' + (fimV >= 0 ? 'sobraram ' : 'faltaram ') + '<b>' + cem(fi) + '</b></span>' +
+      (t13 ? '<div class="pcx-seg claro" role="group" aria-label="13º no resultado"><button type="button" data-pcx="rcom" aria-pressed="' + !s13 + '">Com o 13º</button><button type="button" data-pcx="rsem" aria-pressed="' + s13 + '">Sem o 13º</button></div>' : '') +
       '<ul class="lista"><li><span>Royalties</span><span class="num">' + rs(M.roy) + ' · ' + pct(M.roy / M.rb * 100) + '</span></li>' +
-      '<li><span>Retiradas de lucro</span><span class="num">' + rs(M.ret) + '</span></li>' +
-      (Mant ? '<li><span>' + cap(MESES[m - 1]) + '</span><span class="num">' + rs(Mant.fim) + '</span></li>' : '') +
-      (M.decimo > 1000 && m >= 0 ? '<li><span>Sem a 1ª parcela do 13º</span><span class="num">' + rs(M.fim + M.decimo) + '</span></li>' : '') + '</ul>' +
+      (t13 ? '<li><span>1ª parcela do 13º</span><span class="num">' + rs(M.decimo) + '</span></li>' : '') +
+      (Mant ? '<li><span>' + cap(MESES[m - 1]) + ' de 2026</span><span class="num">' + rs(Mant.fim) + '</span></li>' : '') + '</ul>' +
       sparkSVG(serie(e, function (X) { return X.fim / X.rb * 100; })) + '<span class="dono">Dono: ' + esc(D.dono.fim) + '</span></article>';
   }
   return h + '</div></div>';
@@ -2071,7 +2071,7 @@ document.addEventListener('click', function (ev) {
   if (t.hasAttribute('data-pq-vai')) { PQ.tema = 'todos'; PQ.so = false; PQ.busca = ''; render({semAnima: true, ancora: 'pq-' + t.getAttribute('data-pq-vai')}); return; }
   if (t.hasAttribute('data-pq-ver')) { irPara(t.getAttribute('data-pq-ver')); return; }
   if (t.hasAttribute('data-pq-imprimir')) { PQ.treino = false; PQ.vistas = {}; render({semAnima: true}); setTimeout(function () { window.print(); }, 80); return; }
-  if (t.hasAttribute('data-pcx')) { var px = t.getAttribute('data-pcx'); if (px === 'mira') PCX.mira = !PCX.mira; else PCX.sem13 = px === 'sem'; render({semAnima: true}); return; }
+  if (t.hasAttribute('data-pcx')) { var px = t.getAttribute('data-pcx'); if (px === 'mira') PCX.mira = !PCX.mira; else if (px === 'rcom' || px === 'rsem') PCX.res13 = px === 'rsem'; else PCX.sem13 = px === 'sem'; render({semAnima: true}); return; }
   if (t.hasAttribute('data-mes')) { S.m = +t.getAttribute('data-mes'); render(); return; }
   if (t.hasAttribute('data-abre')) { var id = t.getAttribute('data-abre'); abertosDRE[id] = !abertosDRE[id]; render({semAnima: true}); return; }
   if (t.hasAttribute('data-esc')) { S.e = t.getAttribute('data-esc'); render({topo: true}); return; }

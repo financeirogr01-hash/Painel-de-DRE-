@@ -4747,8 +4747,17 @@
   var DG_RET_INTER = {8:{'Serbase':2100.67,'Big Fome':1724.53,'Dona Food':0,'Corn':0,'Amgeza':149.27}, 9:{'Serbase':3250.95,'Big Fome':1207.71,'Dona Food':0,'Corn':125.31,'Amgeza':0}, 10:{'Serbase':3390.64,'Big Fome':19646.39,'Dona Food':0,'Corn':3055,'Amgeza':0}};
   function dgRetInterMeses(m){ return m===-1 ? Object.keys(DG_RET_INTER).map(Number).filter(function(x){ return x<=VOXEL_ACC_FIM; }) : (DG_RET_INTER[m] ? [m] : []); }
   function dgRetInterCt(m){ var o = {}; DG_RET_INTER_CT.forEach(function(c){ o[c] = 0; dgRetInterMeses(m).forEach(function(mm){ o[c] += DG_RET_INTER[mm][c]||0; }); }); return o; }
-  function dgRetInter(scope, m){ if(scope!=='Consolidado') return 0; var o = dgRetInterCt(m), t = 0; for(var k in o) t += o[k]; return -Math.round(t*100)/100; }
-  function dgRetInterNota(scope, m){ if(scope!=='Consolidado') return 'lançado só na rede, sem atribuição por loja'; var o = dgRetInterCt(m), p = []; DG_RET_INTER_CT.forEach(function(c){ if(o[c]) p.push(c+' '+dgR(o[c])); }); return 'retido nas contas Inter'+(p.length ? ' · '+p.join(' · ') : '')+' · só na rede'; }
+  // rateio por loja pelo faturamento bruto do mês (centavos distribuídos para fechar exatamente o total)
+  var dgRetInterAlC = {};
+  function dgRetInterFb(sc, mm){ return (dgLeaf(sc, 'Faturamento Bruto de Itens', mm, false)||0) + (dgLeaf(sc, 'Faturamento de Serviços (Bilheteria e Eventos)', mm, false)||0); }
+  function dgRetInterAl(mm){ if(dgRetInterAlC[mm]) return dgRetInterAlC[mm];
+    var tot = 0; DG_RET_INTER_CT.forEach(function(c){ tot += DG_RET_INTER[mm][c]||0; }); var cents = Math.round(tot*100);
+    var st = scopeStores('Consolidado'), fb = st.map(function(t){ return Math.max(0, dgRetInterFb(t, mm)); }), fT = fb.reduce(function(a, b){ return a + b; }, 0);
+    var raw = st.map(function(t, i){ return fT ? cents*fb[i]/fT : 0; }), base = raw.map(Math.floor), resto = cents - base.reduce(function(a, b){ return a + b; }, 0);
+    raw.map(function(v, i){ return {i:i, f:v - base[i]}; }).sort(function(a, b){ return b.f - a.f; }).slice(0, resto).forEach(function(x){ base[x.i]++; });
+    var o = {}; st.forEach(function(t, i){ o[t] = {v: base[i]/100, p: fT ? fb[i]/fT : 0}; }); return (dgRetInterAlC[mm] = o); }
+  function dgRetInter(scope, m){ var t = 0; dgRetInterMeses(m).forEach(function(mm){ var al = dgRetInterAl(mm); scopeStores(scope).forEach(function(st){ t += al[st] ? al[st].v : 0; }); }); return -Math.round(t*100)/100; }
+  function dgRetInterNota(scope, m){ if(scope!=='Consolidado'){ var ms = dgRetInterMeses(m); if(ms.length!==1) return 'rateio da rede pelo faturamento bruto de cada mês'; var al = dgRetInterAl(ms[0]), pp = 0; scopeStores(scope).forEach(function(st){ pp += al[st] ? al[st].p : 0; }); return 'rateio da rede pelo faturamento bruto · '+fmt2.format(pp*100)+'% do total retido nas contas Inter'; } var o = dgRetInterCt(m), p = []; DG_RET_INTER_CT.forEach(function(c){ if(o[c]) p.push(c+' '+dgR(o[c])); }); return 'retido nas contas Inter'+(p.length ? ' · '+p.join(' · ') : '')+' · por loja: rateio pelo faturamento bruto'; }
   var DG_NOV_RES_ZERO = {'Reserva do 13º (2%)':'zerada em novembro: a 1ª parcela do 13º paga entrou no CMO', 'Reserva de impostos (10%)':'zerada em novembro'};
   var DG_NOV_13 = {};   // 1ª parcela do 13º agora compõe o CMO (linha 13º Salário)   // 13º pago em novembro: só leitura (já coberto pela reserva de 2%)
   function dgNov13(scope){ var t = 0; scopeStores(scope).forEach(function(st){ t += DG_NOV_13[st]||0; }); if(scope==='Consolidado') t += DG_NOV_13.__rede||0; return Math.round(t*100)/100; }

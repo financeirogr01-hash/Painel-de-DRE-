@@ -730,10 +730,9 @@ function htmlBans(e, m, M, F) {
   h += '<article class="ban c-pimenta"><span class="rot">Prime Cost (CMV + CMO)' + (tem13 ? (sem ? ' · sem o 13º' : ' · com o 13º') : '') + '</span><span class="valor">' + pct(pc) + '</span>' + estadoChip(fpc) +
     '<span class="sub">CMV <b>' + pct(M.cmv / M.rb * 100) + '</b> + CMO <b>' + pct(cmoV / M.rb * 100) + '</b> · ' + rsI(pcV) + '</span>' +
     (tem13 ? '<div class="pcx-seg" role="group" aria-label="13º no Prime Cost"><button type="button" data-pcx="com" aria-pressed="' + !sem + '">Com o 13º</button><button type="button" data-pcx="sem" aria-pressed="' + sem + '">Sem o 13º</button></div>' : '') +
-    '<ul class="lista"><li><span>Contra a meta interna de ' + REGUA.pc.g + '%</span><span class="num">' + rsI(d55, true) + '</span></li>' +
-    '<li class="pcx-mira" data-pcx="mira" role="button" tabindex="0" aria-expanded="' + PCX.mira + '"><span>' + (PCX.mira ? '▾' : '▸') + ' Na mira de ' + REGUA.pc.mira + '% (2027)</span><span class="num">' + rsI(d50, true) + '</span></li>' +
+    '<ul class="lista"><li><span>' + (d55 > 0 ? 'Acima' : 'Abaixo') + ' da meta interna de ' + REGUA.pc.g + '%</span><span class="num">' + rsI(Math.abs(d55)) + '</span></li>' +
+    '<li class="pcx-mira" data-pcx="mira" role="button" tabindex="0" aria-expanded="' + PCX.mira + '"><span>' + (PCX.mira ? '▾' : '▸') + ' ' + (d50 > 0 ? 'Acima' : 'Abaixo') + ' da mira de ' + REGUA.pc.mira + '% (2027)</span><span class="num">' + rsI(Math.abs(d50)) + '</span></li>' +
     (PCX.mira ? '<li class="pcx-conta"><span>Prime Cost em ' + REGUA.pc.mira + '% = ' + rsI(alvo50) + ' (' + REGUA.pc.mira + '% de ' + rsI(M.rb) + '). Hoje: ' + rsI(pcV) + (sem ? ', sem o 13º' : tem13 ? ', com o 13º' : '') + '. ' + (d50 > 0 ? 'Falta cortar ' + rsI(d50) + ' (' + pts(pc - REGUA.pc.mira).replace(/^\+/, '') + ').' : 'Já está na mira, com folga de ' + rsI(-d50) + '.') + '</span></li>' : '') +
-    (tem13 ? '<li><span>' + (sem ? 'Com' : 'Sem') + ' a 1ª parcela do 13º (' + rsI(M.decimo) + ')</span><span class="num">' + pct((sem ? M.pc : M.pc - M.decimo) / M.rb * 100) + '</span></li>' : '') +
     '<li><span>Benchmarking de mercado (Abrasel): Brasil 60% | Londrina 65%.</span><span></span></li></ul>' +
     sparkSVG(serie(e, function (X) { return X.pc / X.rb * 100; })) + '<span class="dono">Dono: ' + esc(REGUA.pc.dono) + '</span></article>';
   // 3 margem operacional

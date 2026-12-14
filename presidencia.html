@@ -778,16 +778,16 @@ function resumoWhats(m) {
   var nomes = function (arr) { return arr.map(function (x) { return x.n; }).join(', '); };
   T.push('🔴 *' + wN(pre.length) + ' com prejuízo* (resultado final) — ' + F0.format(pre.length / n * 100) + '%', nomes(pre.sort(function (a, b) { return a.X.fim - b.X.fim; })), '');
   T.push('🟢 *' + wN(luc.length) + ' com lucro* — ' + F0.format(luc.length / n * 100) + '%', nomes(luc.sort(function (a, b) { return b.X.fim - a.X.fim; })), '');
-  T.push('🎯 *' + wN(acima.length) + ' com margem operacional de ' + REGUA.ebitda.g + '% ou mais* — ' + F0.format(acima.length / n * 100) + '%', nomes(acima.sort(function (a, b) { return p(b.X, 'ebitda') - p(a.X, 'ebitda'); })), '');
+  T.push('🎯 *' + wN(acima.length) + ' com margem operacional de ' + REGUA.ebitda.g + '% ou mais* (sem contabilizar os royalties) — ' + F0.format(acima.length / n * 100) + '%', nomes(acima.sort(function (a, b) { return p(b.X, 'ebitda') - p(a.X, 'ebitda'); })), '');
   var top = function (tit, arr, fmt) { T.push(SEP, tit, ''); arr.forEach(function (x, i) { T.push(fmt(x, i)); }); T.push(''); };
   var ord = ['1º', '2º', '3º', '4º', '5º'], med = ['🥇', '🥈', '🥉'];
   top('📦 *TOP 5 — PIORES CMVs*', lojas.slice().sort(function (a, b) { return p(b.X, 'cmv') - p(a.X, 'cmv'); }).slice(0, 5), function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'cmv')) + ' | ' + wRs(x.X.cmv) + '*'; });
   top('👥 *TOP 5 — PIORES CMOs*', lojas.slice().sort(function (a, b) { return p(b.X, 'cmo') - p(a.X, 'cmo'); }).slice(0, 5), function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'cmo')) + ' | ' + wRs(x.X.cmo) + '*'; });
-  top('🏆 *TOP 3 — MELHORES MARGENS OPERACIONAIS*', lojas.slice().sort(function (a, b) { return p(b.X, 'ebitda') - p(a.X, 'ebitda'); }).slice(0, 3), function (x, i) { return med[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'ebitda')) + ' | ' + wRs(x.X.ebitda) + '*'; });
+  top('🏆 *TOP 3 — MELHORES MARGENS OPERACIONAIS* (sem contabilizar os royalties)', lojas.slice().sort(function (a, b) { return p(b.X, 'ebitda') - p(a.X, 'ebitda'); }).slice(0, 3), function (x, i) { return med[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'ebitda')) + ' | ' + wRs(x.X.ebitda) + '*'; });
   top('💰 *TOP 3 — MAIORES LUCROS (resultado final)*', lojas.slice().sort(function (a, b) { return b.X.fim - a.X.fim; }).slice(0, 3), function (x, i) { return med[i] + ' ' + x.n + ' — *' + wRs(x.X.fim) + ' | ' + wP(p(x.X, 'fim')) + '*'; });
-  top('🚨 *TOP 3 — PIORES MARGENS OPERACIONAIS*', lojas.slice().sort(function (a, b) { return p(a.X, 'ebitda') - p(b.X, 'ebitda'); }).slice(0, 3), function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'ebitda')) + ' | ' + wRs(x.X.ebitda) + '*'; });
+  top('🚨 *TOP 3 — PIORES MARGENS OPERACIONAIS* (sem contabilizar os royalties)', lojas.slice().sort(function (a, b) { return p(a.X, 'ebitda') - p(b.X, 'ebitda'); }).slice(0, 3), function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'ebitda')) + ' | ' + wRs(x.X.ebitda) + '*'; });
   var prej = lojas.filter(function (x) { return x.X.fim < 0; }).sort(function (a, b) { return a.X.fim - b.X.fim; }).slice(0, 3);
-  if (prej.length) top('🔴 *TOP 3 — MAIORES PREJUÍZOS*', prej, function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wRs(x.X.fim) + ' | ' + wP(p(x.X, 'fim')) + '*'; });
+  if (prej.length) top('🔴 *TOP 3 — MAIORES PREJUÍZOS (resultado final)*', prej, function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wRs(x.X.fim) + ' | ' + wP(p(x.X, 'fim')) + '*'; });
   // destaques
   var sai = lojas.filter(function (x) { return x.A && x.A.fim < 0 && x.X.fim >= 0; });
   if (sai.length) {
@@ -809,8 +809,8 @@ function resumoWhats(m) {
   T.push(SEP, '🎯 *PRIORIDADES PARA ATUAÇÃO*', ''); var k = 1, NUM = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣'];
   var crit = lojas.filter(function (x) { return p(x.X, 'pc') >= 80 && x.X.fim < 0; }).sort(function (a, b) { return p(b.X, 'pc') - p(a.X, 'pc'); });
   if (crit.length) { var pj = 0; T.push('*' + NUM[k++ - 1] + ' Reestruturação das operações críticas*', ''); crit.forEach(function (x) { pj += -x.X.fim; T.push('🔴 ' + x.n, '• Prime Cost: ' + wP(p(x.X, 'pc')), '• Prejuízo: ' + wRs(-x.X.fim), ''); }); T.push('💰 *Prejuízo conjunto: ' + wRs(pj) + '*', ''); }
-  if (A) { var cmoUp = lojas.filter(function (x) { return x.A; }).map(function (x) { return {n: x.n, d: p(x.X, 'cmo') - p(x.A, 'cmo')}; }).filter(function (x) { return x.d > 0; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
-    if (cmoUp.length) { T.push('*' + NUM[k++ - 1] + ' Redução do CMO*', '', 'Maiores aumentos frente a ' + MESES[m - 1] + ':', ''); cmoUp.forEach(function (x) { T.push('• ' + x.n + ': ' + wPP(x.d)); }); T.push('', 'Revisar quadro de pessoal, escalas, freelancers, horas extras, provisões e produtividade por turno.', ''); } }
+  if (A) { var cmoUp = lojas.filter(function (x) { return x.A; }).map(function (x) { return {n: x.n, d: p(x.X, 'cmo') - p(x.A, 'cmo'), r: x.X.cmo - x.A.cmo}; }).filter(function (x) { return x.d > 0; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 5);
+    if (cmoUp.length) { T.push('*' + NUM[k++ - 1] + ' Redução do CMO*', '', 'Maiores aumentos frente a ' + MESES[m - 1] + ':', ''); cmoUp.forEach(function (x) { T.push('• ' + x.n + ': ' + wPP(x.d) + ' | ' + wRsS(x.r)); }); T.push('', 'Revisar quadro de pessoal, escalas, freelancers, horas extras, provisões e produtividade por turno.', ''); } }
   T.push('*' + NUM[k++ - 1] + ' Redução do CMV*', '', 'Priorizar ' + lst(lojas.slice().sort(function (a, b) { return p(b.X, 'cmv') - p(a.X, 'cmv'); }).slice(0, 5).map(function (x) { return x.n; })) + '.', '');
   if (alerta && alerta.mk !== 'Biggs') T.push('*' + NUM[k++ - 1] + ' Recuperação da rede ' + NOME_MARCA[alerta.mk] + '*', '', 'Estruturar um plano de recuperação individual das unidades, considerando a perda de ' + wRs(-alerta.d) + ' em resultado.', '');
   if (F.mesmas && F.difMl < 0) T.push('*' + NUM[k++ - 1] + ' Recuperação do faturamento das operações existentes*', '', 'Reverter a retração anual de ' + F1.format(Math.abs(F.vsMl)) + '%, equivalente a ' + wRs(-F.difMl) + ', nas mesmas lojas.', '');

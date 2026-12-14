@@ -1248,9 +1248,6 @@
       <a href="#semanal">iFood conferência</a>
       <a href="#voxel">DRE Voxel</a>
       <a href="#lojas">As 17 lojas</a>
-      <a href="#criticos">Pontos críticos</a>
-      <a href="#melhorias">Melhorias</a>
-      <a href="#plano">Plano do mês</a>
       <a href="#setor">Setor</a>
       <a href="https://vendasmesames.vercel.app/" target="_blank" rel="noopener" title="Abre o painel de faturamento 2025 x 2026 em outra aba">Faturamento 2025 e 2026 ↗</a>
     </nav>
@@ -1587,7 +1584,7 @@
     <p class="chart-note" style="margin-top:8px;">A tabela segue o filtro de mês no topo. Em vermelho: lojas com prejuízo em pelo menos 3 dos 4 meses até o mês selecionado — candidatas prioritárias a plano de recuperação individual. CMV Teórico/Desvio/Impacto: fonte <code>Analise_CMV_Alimentar</code> (Biggs) e <code>Analise_CMV_Rede_Isaias</code> — CMV Teórico = custo de ficha técnica aplicado ao mix de vendas (o mesmo % vale para todos os meses); Desvio = CMV Real − CMV Teórico; Impacto = quanto isso representou em R$ sobre o faturamento. Robs e Mapoli aparecem com "—" nessas três colunas — ainda não têm CMV Teórico calculado. *Faturamento: líquido de itens (convenção do DRE Voxel). Na Biggs 13 o líquido é igual ao bruto, porque a planilha dela informa descontos de R$ 0; seu CMV Teórico usa o proxy de Biggs 04.</p>
   </section>
 
-  <section id="criticos">
+  <section id="criticos" hidden>
     <div class="section-head">
       <h2>5 pontos críticos</h2>
       <span class="section-sub">Com base nos números da rede consolidada (17 lojas, já com a Biggs 13) e no diagnóstico específico do seu DRE</span>
@@ -1595,7 +1592,7 @@
     <div class="point-list" id="criticalList"></div>
   </section>
 
-  <section id="melhorias">
+  <section id="melhorias" hidden>
     <div class="section-head">
       <h2>5 oportunidades de melhoria</h2>
       <span class="section-sub">Onde agir para recuperar margem, resultado operacional e lucro final</span>
@@ -1603,7 +1600,7 @@
     <div class="point-list" id="improveList"></div>
   </section>
 
-  <section id="plano">
+  <section id="plano" hidden>
     <div class="section-head">
       <h2>5 planos de ação para executar em setembro</h2>
       <span class="section-sub">Prazos contados a partir do envio deste painel (23/09/2026)</span>
@@ -1735,7 +1732,7 @@
   });
 
   var startId = (location.hash && document.getElementById(location.hash.slice(1))) ? location.hash.slice(1) : (sections[0] && sections[0].id);
-  if(startId==='classificacao') startId = 'resumo';
+  if(['classificacao','criticos','melhorias','plano'].indexOf(startId)>=0) startId = 'resumo';
   showView(startId, {scroll:false});
 })();
 

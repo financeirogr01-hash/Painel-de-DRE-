@@ -721,7 +721,7 @@ function htmlBans(e, m, M, F) {
     '<ul class="lista"><li><span>Contra a régua de ' + REGUA.pc.g + '%</span><span class="num">' + rsC(d55, true) + '</span></li>' +
     '<li><span>Contra a mira de ' + REGUA.pc.mira + '%</span><span class="num">' + rsC(d50, true) + '</span></li>' +
     (M.decimo > 1000 && m >= 0 ? '<li><span>Sem a 1ª parcela do 13º</span><span class="num">' + pct((M.pc - M.decimo) / M.rb * 100) + '</span></li>' : '') +
-    '<li><span>Mercado (Vox): Brasil 65% · Londrina 70%</span><span></span></li></ul>' +
+    '<li><span>Mercado (Abrasel): Brasil 60% · Londrina 65%</span><span></span></li></ul>' +
     sparkSVG(serie(e, function (X) { return X.pc / X.rb * 100; })) + '<span class="dono">Dono: ' + esc(REGUA.pc.dono) + '</span></article>';
   // 3 margem operacional
   var mo = M.ebitda / M.rb * 100, fmo = farolMargem(mo, REGUA.ebitda.g), Mant = m > 0 ? met(e, m - 1) : null;
@@ -1385,7 +1385,7 @@ var PERGUNTAS = [
   {id: 'prime', tema: 'custo', tipo: 'fez', fonte: ['f1911', 'f0611', 'f0412'], q: 'Quanto deu o Prime Cost?',
     r: function (C) { var M = C.M, p = M.pc / M.rb * 100, f = function (g) { return 'contra ' + g + '%, ' + acAb((p - g) / 100 * M.rb); };
       return '<b>Prime Cost de ' + pct(p) + '</b> (' + rsC(M.pc) + '): CMV ' + pct(M.cmv / M.rb * 100) + ' e CMO ' + pct(M.cmo / M.rb * 100) + '. ' + cap(f(55)) + '; ' + f(52) + '; ' + f(50) + '.'; },
-    ins: function (C) { var M = C.M, t = ''; if (M.decimo > 1000 && C.m >= 0) t += 'Sem a 1ª parcela do 13º, ' + pct((M.pc - M.decimo) / M.rb * 100) + '. '; return t + 'Referência de mercado (Vox): 65% no Brasil e 70% em Londrina.'; },
+    ins: function (C) { var M = C.M, t = ''; if (M.decimo > 1000 && C.m >= 0) t += 'Sem a 1ª parcela do 13º, ' + pct((M.pc - M.decimo) / M.rb * 100) + '. '; return t + 'Referência de mercado (Abrasel): 60% no Brasil e 65% em Londrina. A meta interna do Grupo Ragga segue em 55%.'; },
     cui: function () { return 'Ele já falou três réguas: 55 a partir de dezembro (06/11 e 04/12), “a meta é 52” e “50 é obrigação” (19/11). Confirme qual vai na tela e use sempre a mesma.'; },
     ver: {v: 'gerencial', a: 'g-dif'}},
   {id: 'pontocmv', tema: 'custo', tipo: 'fez', fonte: ['f2909'], q: 'Quanto vale um ponto de CMV?',

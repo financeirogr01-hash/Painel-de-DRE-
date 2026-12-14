@@ -631,7 +631,7 @@ var REGUA = {
   cmv: {g: (SIG.cmv || {}).g || 30, dono: D.dono.cmv, nome: 'CMV'},
   cmo: {g: (SIG.cmo || {}).g || 25, dono: D.dono.cmo, nome: 'CMO'},
   pc: {g: 55, mira: 50, dono: D.dono.pc, nome: 'Prime Cost'},   // a meta interna do Grupo Ragga: 55%, igual ao PC_META do painel (os 54% da mensagem de 14/12 foram erro de digitação)
-  ent: {g: (SIG.ent || {}).g || 2, dono: D.dono.ent, nome: 'Entregas'},
+  ent: {g: 8, dono: D.dono.ent, nome: 'Entregas'},
   fixo: {g: (SIG.cf || {}).g || 10, dono: D.dono.cf, nome: 'Conta fixa'},
   'var': {g: 5, dono: D.dono['var'], nome: 'Conta variável'},
   ebitda: {g: (SIG.lop || {}).g || 8, alta: true, dono: D.dono.ebitda, nome: 'Margem operacional'}
@@ -812,7 +812,7 @@ function htmlDif(e, m, M) {
       '<div class="val"><b class="' + (x.dif > 0 ? 'mais' : 'menos') + '">' + rsS(x.dif) + '</b>' + pts(x.pp) + '</div>';
     if (x.k === 'cmo' && M.decimo > 1000 && m >= 0) { var sem = x.dif - M.decimo; h += '<div class="leit">Dentro do CMO estão ' + rs(M.decimo) + ' da 1ª parcela do 13º. Sem ela, o CMO fica em ' + pct((M.cmo - M.decimo) / M.rb * 100) + ': ' + (sem > 0 ? rs(sem) + ' acima' : rs(-sem) + ' abaixo') + ' da régua de 25%.</div>'; }
     if (x.k === 'ded' && D.parcial[m]) h += '<div class="leit">Mês parcial (' + esc(String(D.parcial[m]).replace(/^[^:]*:\s*/, '')) + '), então esta folga tende a diminuir.</div>';
-    if (x.k === 'ent' && m >= 9) h += '<div class="leit">A régua de 2% é da controladoria. Desde outubro a entrega do iFood (' + rs(-M.cont('Entrega iFood')) + ') está nesta linha, e não nas deduções.</div>';
+    if (x.k === 'ent' && m >= 9) h += '<div class="leit">A régua de entregas é de 8% (a entrega do iFood está dentro). Desde outubro a entrega do iFood (' + rs(-M.cont('Entrega iFood')) + ') está nesta linha, e não nas deduções.</div>';
     h += '</div>';
   });
   var r = ultimoTexto(M), net = acima + folga;

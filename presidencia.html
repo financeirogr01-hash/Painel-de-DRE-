@@ -79,6 +79,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .ban .lista .num{font-weight:700}
 .pcx-seg{display:inline-flex;gap:4px;margin-top:2px}.pcx-seg button{font:inherit;font-size:12px;font-weight:700;border:1px solid rgba(26,20,16,.35);background:transparent;color:inherit;border-radius:999px;padding:3px 10px;cursor:pointer}.pcx-seg button[aria-pressed="true"]{background:rgba(26,20,16,.85);color:#fff}.pcx-seg.claro button{border-color:rgba(255,255,255,.6)}.pcx-seg.claro button[aria-pressed="true"]{background:#fff;color:#7a1830}
 .ban .sub.pcx-um{white-space:nowrap}.pcx-rs{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.ban .lista.pcx-det{margin-top:0}
+.imp-bt{font:inherit;font-size:12.5px;font-weight:700;border:1px solid var(--linha-f);background:var(--cartao-q);border-radius:999px;padding:3px 11px;cursor:pointer;color:var(--texto)}.imp-bt[aria-pressed="true"]{background:var(--roxo);color:#fff;border-color:var(--roxo)}.imp-bt+small{display:block}
 .ban .lista li.pcx-mira{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.ban .lista li.pcx-conta{display:block;font-size:12px;opacity:.95;white-space:normal}.ban .lista li.pcx-conta span{white-space:normal;overflow-wrap:anywhere}.ban .lista li>span:first-child{min-width:0;overflow-wrap:anywhere}
 .ban .dono{margin-top:auto;font-size:12px;opacity:.88}
 .ban svg.spark{height:34px;width:100%;margin-top:2px;overflow:visible}
@@ -710,7 +711,7 @@ function sparkSVG(vals, extra, cor) {
 }
 function serie(e, f) { var r = []; for (var i = 0; i <= 10; i++) { var M = met(e, i); r.push(M ? f(M) : null); } return r; }
 
-var PCX = {sem13: false, mira: false, res13: false, rs: false};   // card do Prime Cost: com/sem a 1ª parcela do 13º e a conta da mira de 50% (2027)
+var PCX = {sem13: false, mira: false, res13: false, rs: false, imp: false};   // card do Prime Cost: com/sem a 1ª parcela do 13º e a conta da mira de 50% (2027)
 function rsI(x, sinal) { if (!ok(x)) return nd(); var r = Math.round(x); return (r < 0 ? MENOS : (sinal && r > 0 ? '+' : '')) + 'R$ ' + F0.format(Math.abs(r)); }
 function htmlBans(e, m, M, F) {
   var h = '<div class="wrap"><div class="bans entra" data-ap="bans">';
@@ -831,7 +832,6 @@ var ORDEM = [
   {id: 'var', nome: '(−) Conta variável', grupos: ['var'], regua: 'var'},
   {id: 'ebitda', nome: '= Margem operacional, antes dos royalties', tipo: 'res forte', regua: 'ebitda'},
   {id: 'fin', nome: '(−) Financeiro: tarifas, juros e rendimentos', grupos: ['da', 'rf', 'df', 'ir'], soSeTem: true, dono: 'imp'},
-  {id: 'res', nome: '(−) Reservas: 13º e imposto', grupos: ['r13', 'imp'], dono: 'imp'},
   {id: 'sob', nome: '= Sobra do negócio', tipo: 'res', dono: 'sob'},
   {id: 'roy', nome: '(−) Royalties', grupos: ['roy'], dono: 'roy', diretoria: true},
   {id: 'fim', nome: '= Resultado final', tipo: 'res forte', dono: 'fim', diretoria: true}
@@ -873,6 +873,12 @@ function htmlDRE(e, m, M) {
       });
     }
   });
+  // reserva de imposto (10%) abaixo do resultado: só entra na conta quando clicada (pedido de 14/12); a reserva do 13º saiu
+  var bI = M.cont('Faturamento Bruto de Itens') + M.cont('Faturamento de Serviços (Bilheteria e Eventos)'); if (!(bI > 0)) bI = M.rb;
+  var impV = 0.10 * bI, base = S.loja ? M.sob : M.fim, on = PCX.imp;
+  h += '<tr class="grupo res-imp"><td><span class="seta"></span>(−) Reserva de imposto (10%)<small>' + esc(D.dono.imp || 'Financeiro') + ' · clique em “imposto 10%” para calcular</small></td><td class="num">' + (on ? rs(-impV) : '<span class="quieto">—</span>') + '</td><td class="num">' + (on ? pct(-impV / M.rb * 100) : '') + '</td>' +
+    '<td><button type="button" class="imp-bt" data-pcx="imp" aria-pressed="' + on + '">imposto 10%' + (on ? ' ✓' : '') + '</button><small>' + (on ? '10% de ' + rs(bI) + ' (faturamento bruto)' : 'a calcular') + '</small></td><td></td><td></td><td></td></tr>';
+  if (on) { var rf = base - impV, prf = rf / M.rb * 100; h += '<tr class="res forte"><td><span class="seta"></span>= ' + (S.loja ? 'Sobra do negócio' : 'Resultado final') + ', com a reserva de imposto</td><td class="num">' + rs(rf) + '</td><td class="num">' + pct(prf) + '</td><td></td><td></td><td></td><td>' + farolChip(farolResultado(prf), prf >= 0 ? 'positivo' : 'negativo') + '</td></tr>'; }
   return h + '</tbody></table></div>';
 }
 
@@ -986,7 +992,7 @@ function semAcento(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, ''
 function linhasDet() {
   var L = [];
   D.DG.forEach(function (g) {
-    if (g.id === 'ret') return;   // retiradas de lucro fora da DRE da presidência (pedido de 14/12)
+    if (g.id === 'ret' || g.id === 'r13') return;   // retiradas e reserva do 13º de lucro fora da DRE da presidência (pedido de 14/12)
     if (g.k === 'pct') { if (g.id === 'ebp') L.push({tipo: 'pct', id: g.id, nome: 'Margem operacional, em % do bruto', g: g}); return; }
     if (g.id === 'mc') { L.push({tipo: 'info', id: 'mc', nome: 'Margem de contribuição (receita líquida, menos CMV e entregas)', g: g, desc: 'É a base do ponto de equilíbrio; na mandala do painel ela sai também sem os royalties.'}); return; }
     if (g.f) { L.push({tipo: (g.id === 'fim' || g.id === 'ebitda') ? 'res forte' : 'res', id: g.id, nome: g.t, g: g}); return; }
@@ -1190,7 +1196,7 @@ function linhaSim(X, R, Sm, tipo, id, nome, opt) {
 function htmlSimTabela(X, R, Sm) {
   var h = '<div class="tabela-rolo"><table class="dre sim"><thead><tr><th>Linha</th><th>Real R$</th><th>Real %</th><th>Simulado R$</th><th>Simulado %</th><th title="Quando a venda muda: R$ fica parado, % acompanha">Trava</th><th>Efeito</th></tr></thead><tbody>';
   D.DG.forEach(function (g) {
-    if (g.id === 'ret' || (S.loja && (g.id === 'roy' || g.id === 'fim'))) return;
+    if (g.id === 'ret' || g.id === 'r13' || (S.loja && (g.id === 'roy' || g.id === 'fim'))) return;
     if (g.k === 'pct' || g.id === 'mc') return;
     if (g.c) {
       if (!g.c.length) return;
@@ -2073,7 +2079,7 @@ document.addEventListener('click', function (ev) {
   if (t.hasAttribute('data-pq-vai')) { PQ.tema = 'todos'; PQ.so = false; PQ.busca = ''; render({semAnima: true, ancora: 'pq-' + t.getAttribute('data-pq-vai')}); return; }
   if (t.hasAttribute('data-pq-ver')) { irPara(t.getAttribute('data-pq-ver')); return; }
   if (t.hasAttribute('data-pq-imprimir')) { PQ.treino = false; PQ.vistas = {}; render({semAnima: true}); setTimeout(function () { window.print(); }, 80); return; }
-  if (t.hasAttribute('data-pcx')) { var px = t.getAttribute('data-pcx'); if (px === 'rs') PCX.rs = !PCX.rs; else if (px === 'mira') PCX.mira = !PCX.mira; else if (px === 'rcom' || px === 'rsem') PCX.res13 = px === 'rsem'; else PCX.sem13 = px === 'sem'; render({semAnima: true}); return; }
+  if (t.hasAttribute('data-pcx')) { var px = t.getAttribute('data-pcx'); if (px === 'imp') PCX.imp = !PCX.imp; else if (px === 'rs') PCX.rs = !PCX.rs; else if (px === 'mira') PCX.mira = !PCX.mira; else if (px === 'rcom' || px === 'rsem') PCX.res13 = px === 'rsem'; else PCX.sem13 = px === 'sem'; render({semAnima: true}); return; }
   if (t.hasAttribute('data-mes')) { S.m = +t.getAttribute('data-mes'); render(); return; }
   if (t.hasAttribute('data-abre')) { var id = t.getAttribute('data-abre'); abertosDRE[id] = !abertosDRE[id]; render({semAnima: true}); return; }
   if (t.hasAttribute('data-esc')) { S.e = t.getAttribute('data-esc'); render({topo: true}); return; }

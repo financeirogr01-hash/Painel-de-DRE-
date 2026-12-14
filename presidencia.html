@@ -714,9 +714,9 @@ function rsI(x, sinal) { if (!ok(x)) return nd(); var r = Math.round(x); return 
 function htmlBans(e, m, M, F) {
   var h = '<div class="wrap"><div class="bans entra" data-ap="bans">';
   // 1 faturamento
-  var fv = farolVenda(F.v25), q25 = (m === -1 ? 'Mesmo período' : cap(MESES[m])) + ' de 2025';
+  var fv = farolVenda(F.vsA25), q25 = (m === -1 ? 'Mesmo período' : cap(MESES[m])) + ' de 2025';
   h += '<article class="ban c-louro"><span class="rot">Faturamento bruto</span><span class="valor">' + rsI(M.rb) + '</span>' +
-    (ok(F.v25) ? estadoChip(fv, (fv === 'verde' ? 'acima' : 'abaixo') + (F.mesmas ? ' nas mesmas lojas' : ' de 2025')) : estadoChip('cinza', 'sem 2025 no período')) +
+    (ok(F.vsA25) ? estadoChip(F.vsA25 >= 0 ? 'verde' : fv, (F.vsA25 >= 0 ? '▲ crescendo ' : '▼ caindo ') + pctS(F.vsA25) + ' vs 2025') : estadoChip('cinza', 'sem 2025 no período')) +
     '<ul class="lista">' +
     (ok(F.vsA25) ? '<li><span>' + q25 + ' ' + rsI(F.a25) + '</span><span class="num">' + pctS(F.vsA25) + '</span></li>' : '') +
     (ok(F.vsAnt) ? '<li><span>Contra ' + MESES[m - 1] + ' de 2026</span><span class="num">' + pctS(F.vsAnt) + '</span></li>' : '') +

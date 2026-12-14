@@ -78,6 +78,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-v
 .ban.c-pimenta .lista li{border-top-color:rgba(26,20,16,.2)}
 .ban .lista .num{font-weight:700}
 .pcx-seg{display:inline-flex;gap:4px;margin-top:2px}.pcx-seg button{font:inherit;font-size:12px;font-weight:700;border:1px solid rgba(26,20,16,.35);background:transparent;color:inherit;border-radius:999px;padding:3px 10px;cursor:pointer}.pcx-seg button[aria-pressed="true"]{background:rgba(26,20,16,.85);color:#fff}.pcx-seg.claro button{border-color:rgba(255,255,255,.6)}.pcx-seg.claro button[aria-pressed="true"]{background:#fff;color:#7a1830}
+.ban .sub.pcx-um{white-space:nowrap}.pcx-rs{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.ban .lista.pcx-det{margin-top:0}
 .ban .lista li.pcx-mira{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.ban .lista li.pcx-conta{display:block;font-size:12px;opacity:.95;white-space:normal}.ban .lista li.pcx-conta span{white-space:normal;overflow-wrap:anywhere}.ban .lista li>span:first-child{min-width:0;overflow-wrap:anywhere}
 .ban .dono{margin-top:auto;font-size:12px;opacity:.88}
 .ban svg.spark{height:34px;width:100%;margin-top:2px;overflow:visible}
@@ -709,7 +710,7 @@ function sparkSVG(vals, extra, cor) {
 }
 function serie(e, f) { var r = []; for (var i = 0; i <= 10; i++) { var M = met(e, i); r.push(M ? f(M) : null); } return r; }
 
-var PCX = {sem13: false, mira: false, res13: false};   // card do Prime Cost: com/sem a 1ª parcela do 13º e a conta da mira de 50% (2027)
+var PCX = {sem13: false, mira: false, res13: false, rs: false};   // card do Prime Cost: com/sem a 1ª parcela do 13º e a conta da mira de 50% (2027)
 function rsI(x, sinal) { if (!ok(x)) return nd(); var r = Math.round(x); return (r < 0 ? MENOS : (sinal && r > 0 ? '+' : '')) + 'R$ ' + F0.format(Math.abs(r)); }
 function htmlBans(e, m, M, F) {
   var h = '<div class="wrap"><div class="bans entra" data-ap="bans">';
@@ -728,7 +729,8 @@ function htmlBans(e, m, M, F) {
   var pc = pcV / M.rb * 100, fpc = farolCusto(pc, REGUA.pc.g), d55 = (pc - REGUA.pc.g) / 100 * M.rb, d50 = (pc - REGUA.pc.mira) / 100 * M.rb;
   var cmoV = M.cmo - (sem ? M.decimo : 0), alvo50 = REGUA.pc.mira / 100 * M.rb;
   h += '<article class="ban c-pimenta"><span class="rot">Prime Cost (CMV + CMO)' + (tem13 ? (sem ? ' · sem o 13º' : ' · com o 13º') : '') + '</span><span class="valor">' + pct(pc) + '</span>' + estadoChip(fpc) +
-    '<span class="sub">CMV <b>' + pct(M.cmv / M.rb * 100) + '</b> + CMO <b>' + pct(cmoV / M.rb * 100) + '</b> · ' + rsI(pcV) + '</span>' +
+    '<span class="sub pcx-um">CMV <b class="pcx-rs" data-pcx="rs" role="button" tabindex="0" title="Ver em reais">' + pct(M.cmv / M.rb * 100) + '</b> + CMO <b class="pcx-rs" data-pcx="rs" role="button" tabindex="0" title="Ver em reais">' + pct(cmoV / M.rb * 100) + '</b></span>' +
+    (PCX.rs ? '<ul class="lista pcx-det"><li><span>CMV</span><span class="num">' + rsI(M.cmv) + '</span></li><li><span>CMO' + (sem ? ', sem o 13º' : '') + '</span><span class="num">' + rsI(cmoV) + '</span></li><li><span>Prime Cost</span><span class="num">' + rsI(pcV) + '</span></li></ul>' : '') +
     (tem13 ? '<div class="pcx-seg" role="group" aria-label="13º no Prime Cost"><button type="button" data-pcx="com" aria-pressed="' + !sem + '">Com o 13º</button><button type="button" data-pcx="sem" aria-pressed="' + sem + '">Sem o 13º</button></div>' : '') +
     '<ul class="lista"><li><span>' + (d55 > 0 ? 'Acima' : 'Abaixo') + ' da meta interna de ' + REGUA.pc.g + '%</span><span class="num">' + rsI(Math.abs(d55)) + '</span></li>' +
     '<li class="pcx-mira" data-pcx="mira" role="button" tabindex="0" aria-expanded="' + PCX.mira + '"><span>' + (PCX.mira ? '▾' : '▸') + ' ' + (d50 > 0 ? 'Acima' : 'Abaixo') + ' da mira de ' + REGUA.pc.mira + '% (2027)</span><span class="num">' + rsI(Math.abs(d50)) + '</span></li>' +
@@ -2071,7 +2073,7 @@ document.addEventListener('click', function (ev) {
   if (t.hasAttribute('data-pq-vai')) { PQ.tema = 'todos'; PQ.so = false; PQ.busca = ''; render({semAnima: true, ancora: 'pq-' + t.getAttribute('data-pq-vai')}); return; }
   if (t.hasAttribute('data-pq-ver')) { irPara(t.getAttribute('data-pq-ver')); return; }
   if (t.hasAttribute('data-pq-imprimir')) { PQ.treino = false; PQ.vistas = {}; render({semAnima: true}); setTimeout(function () { window.print(); }, 80); return; }
-  if (t.hasAttribute('data-pcx')) { var px = t.getAttribute('data-pcx'); if (px === 'mira') PCX.mira = !PCX.mira; else if (px === 'rcom' || px === 'rsem') PCX.res13 = px === 'rsem'; else PCX.sem13 = px === 'sem'; render({semAnima: true}); return; }
+  if (t.hasAttribute('data-pcx')) { var px = t.getAttribute('data-pcx'); if (px === 'rs') PCX.rs = !PCX.rs; else if (px === 'mira') PCX.mira = !PCX.mira; else if (px === 'rcom' || px === 'rsem') PCX.res13 = px === 'rsem'; else PCX.sem13 = px === 'sem'; render({semAnima: true}); return; }
   if (t.hasAttribute('data-mes')) { S.m = +t.getAttribute('data-mes'); render(); return; }
   if (t.hasAttribute('data-abre')) { var id = t.getAttribute('data-abre'); abertosDRE[id] = !abertosDRE[id]; render({semAnima: true}); return; }
   if (t.hasAttribute('data-esc')) { S.e = t.getAttribute('data-esc'); render({topo: true}); return; }

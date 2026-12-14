@@ -177,6 +177,15 @@ td.f-vermelho{background:var(--r-bg)!important;color:var(--r-tx)}
 td.f-cinza{background:var(--c-bg)!important;color:var(--c-tx)}
 .ruim{color:var(--r-tx)}.bom{color:var(--v-tx)}
 .dre td:first-child{min-width:260px}
+/* DRE do gerencial cabe na largura, sem rolar pro lado (14/12) */
+.dre.ger{table-layout:auto;font-size:13px}
+.dre.ger th,.dre.ger td{padding:7px 6px}
+.dre.ger thead th{white-space:normal;font-size:10.5px;letter-spacing:.03em}
+.dre.ger td:first-child{min-width:0;width:26%}
+.dre.ger td small{white-space:normal;max-width:none}
+.dre.ger td.num small,.dre.ger td small{font-size:10.5px}
+.dre.ger .farol{font-size:11px;padding:2px 7px 2px 6px}
+.dre.ger .imp-bt{font-size:11.5px;padding:2px 8px}
 
 /* ---------- semáforo ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
@@ -846,7 +855,7 @@ function contasDe(e, m, gids) {
 }
 function htmlDRE(e, m, M) {
   var Mant = m > 0 ? met(e, m - 1) : null;
-  var h = '<div class="tabela-rolo"><table class="dre"><thead><tr><th>Linha</th><th>Realizado</th><th>% do bruto</th><th>Régua</th><th>Diferença</th><th>' + (Mant ? cap(MC[m - 1]) + ' (%)' : '') + '</th><th>Farol</th></tr></thead><tbody>';
+  var h = '<div class="tabela-rolo"><table class="dre ger"><thead><tr><th>Linha</th><th>Realizado</th><th>% do bruto</th><th>Régua</th><th>Diferença</th><th>' + (Mant ? cap(MC[m - 1]) + ' (%)' : '') + '</th><th>Farol</th></tr></thead><tbody>';
   ORDEM.forEach(function (o) {
     if (S.loja && o.diretoria) return;
     if (!S.loja && o.id === 'sob') return;   // a sobra repete a margem operacional (14/12); fica só na versão da loja

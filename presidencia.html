@@ -739,9 +739,8 @@ function htmlBans(e, m, M, F) {
   var mo = M.ebitda / M.rb * 100, fmo = farolMargem(mo, REGUA.ebitda.g), Mant = m > 0 ? met(e, m - 1) : null;
   h += '<article class="ban c-alecrim"><span class="rot">Margem operacional</span><span class="valor">' + pct(mo) + '</span>' + estadoChip(fmo) +
     '<span class="sub"><b>' + rs(M.ebitda) + '</b> depois de CMV, CMO, entregas, conta fixa e variável, antes dos royalties</span>' +
-    '<ul class="lista"><li><span>Régua interna</span><span class="num">8% ou mais</span></li><li><span>Régua de mercado</span><span class="num">8%</span></li>' +
+    '<ul class="lista"><li><span>Régua de mercado</span><span class="num">8% ou mais</span></li>' +
     (Mant ? '<li><span>' + cap(MESES[m - 1]) + '</span><span class="num">' + pct(Mant.ebitda / Mant.rb * 100) + '</span></li>' : '') +
-    (M.decimo > 1000 && m >= 0 ? '<li><span>Sem a 1ª parcela do 13º</span><span class="num">' + pct((M.ebitda + M.decimo) / M.rb * 100) + '</span></li>' : '') +
     '<li><span>Mercado: 8 a 15% saudável</span><span class="num">mediana 6 a 9%</span></li></ul>' +
     sparkSVG(serie(e, function (X) { return X.ebitda / X.rb * 100; })) + '<span class="dono">Dono: ' + esc(REGUA.ebitda.dono) + '</span></article>';
   // 4 resultado

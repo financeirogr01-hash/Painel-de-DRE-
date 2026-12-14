@@ -1974,7 +1974,7 @@
   var VX_TAB_DESDE = 0, VX_TAB_ATE = 9;   // a Voxel não tem novembro: a aba DRE Voxel vai de jan a out
   function mesParcial(m){ return m>=0 && !!VOXEL_PARCIAL[m]; }
   var DG_PARC_OK = {rb:1, cmv:1, r13:1, imp:1, roy:1, ded:1, ent:1, cmof:1, cmov:1, ocu:1, ope:1, adm:1, 'var':1, da:1, rf:1, df:1, ir:1, ret:1}, DG_PARC_INC = {};   // ded: falta a taxa debitada de 30/11   // ded/ent: só iFood por enquanto   // linhas com valor no mês parcial   // na aba DRE Voxel (histórico/rastreio) aparecem todos os meses da base Voxel: jan–out/2026
-  var VOXEL_PARCIAL = {10: 'Novembro/2026 parcial: falta a taxa debitada de 30/11; iFood só na rede'};   // meses parciais exibidos no filtro (nenhum no momento)   // setembro: 17 lojas fechadas pelos lançamentos completos (Biggs 13 com cartão/apps estimado)   // jan–set/2026 · Biggs 13 só tem DRE de agosto (índice 7)
+  var VOXEL_PARCIAL = {10: 'Novembro/2026: iFood da rede rateado por loja pelo faturamento bruto'};   // meses parciais exibidos no filtro (nenhum no momento)   // setembro: 17 lojas fechadas pelos lançamentos completos (Biggs 13 com cartão/apps estimado)   // jan–set/2026 · Biggs 13 só tem DRE de agosto (índice 7)
   function voxelZeros(){ var z = []; for(var i=0;i<VOXEL_NM;i++) z.push(0); return z; }
   function voxelSum4(a,b){ return a.map(function(v, i){ return v + (b[i]||0); }); }
   function voxelGetVals(scope, line){
@@ -4852,7 +4852,6 @@
   // meta, diferença em R$ e dono, ao lado das linhas que têm régua
   function dgMetaChip(id, cur){
     var v = cur.v, rb = v.rb; if(!(rb>0)) return '';
-    if(mesParcial(fState.month) && id==='ded') return '<span class="dg-mc" style="background:color-mix(in srgb, var(--warning) 18%, transparent); color:var(--warning);">'+(fState.scope==='Consolidado' ? 'parcial · falta a taxa debitada de 30/11' : 'aguardando · o iFood vem só na rede')+'</span>';
     if(mesParcial(fState.month) && id==='ent' && fState.scope!=='Consolidado') return '<span class="dg-mc" style="background:color-mix(in srgb, var(--warning) 18%, transparent); color:var(--warning);">só TAON · taxa de entrega iFood vem só na rede</span>';
     if(id!=='cmv' && mesParcial(fState.month) && (cur.v[id]===null || cur.v[id]===undefined)) return '';   // mês parcial: CMO e despesas ainda não lançados
     var M = {cmv:[ -(v.cmv||0), SIG.cmv.g, '', 'cmv'], cmov:[ -((v.cmof||0)+(v.cmov||0)), SIG.cmo.g, 'CMO total ', 'cmo'], pcr:[ -(v.pcr||0), PC_META, '', 'pc'],
@@ -5572,7 +5571,7 @@
     var meta = SIG.cmv.g, pT = T.fat ? T.cmv/T.fat*100 : null, dV = T.ant ? (T.fat-T.ant)/T.ant*100 : null;
     var cel = function(p){ if(p===null) return '—'; var d = p - meta; return '<b class="'+(d>0?'pz-dn':'pz-up')+'">'+fmt2.format(p)+'%</b>'; };
     if(!parcOpen){ box.innerHTML = '<div class="lt-head" id="parcBtn" role="button" tabindex="0" aria-expanded="false"><div><div class="pz-t">CMV real por loja · '+periodName(m)+' · '+scopeName(s)+'</div><div class="lt-res"><span>CMV <b class="'+(pT>meta?'pz-dn':'pz-up')+'">'+fmt2.format(pT)+'%</b></span><span><b>'+brl0(T.cmv)+'</b></span><span>estoque final <b>'+brl0(T.ef)+'</b></span></div></div><span class="lt-ar">abrir por loja ▾</span></div>'; return; }
-    var h = '<div class="lt-head" id="parcBtn" role="button" tabindex="0" aria-expanded="true" style="justify-content:flex-end;margin-bottom:4px;"><span class="lt-ar">recolher ▴</span></div><div class="pc-ban"><b>Novembro/2026 parcial.</b> Por enquanto só entram o faturamento (relatório de faturamento de novembro) e o CMV (apuração do CMV: estoque inicial + compras − estoque final). CMO, conta fixa, conta variável e Entrega TAON pelos pagamentos de novembro (planilha unificada); iFood pelo relatório de repasses (só na rede). Ainda falta a taxa debitada de 30/11.</div>';
+    var h = '<div class="lt-head" id="parcBtn" role="button" tabindex="0" aria-expanded="true" style="justify-content:flex-end;margin-bottom:4px;"><span class="lt-ar">recolher ▴</span></div><div class="pc-ban"><b>Novembro/2026 parcial.</b> Por enquanto só entram o faturamento (relatório de faturamento de novembro) e o CMV (apuração do CMV: estoque inicial + compras − estoque final). CMO, conta fixa, conta variável e Entrega TAON pelos pagamentos de novembro (planilha unificada); iFood pelo relatório de repasses (só na rede). Nada pendente.</div>';
     h += '<div class="grid kpi-row pc-kpis">'+
       '<div class="card kpi"><div class="kpi-label">Faturamento bruto</div><div class="kpi-value tabular">R$ '+fmt2.format(T.fat)+'</div>'+(dV!==null ? '<div class="kpi-sub"><b class="'+(dV>=0?'pz-up':'pz-dn')+'">'+(dV>=0?'+':'−')+fmt1.format(Math.abs(dV))+'%</b> vs outubro ('+brl0(T.ant)+')</div>' : '')+'</div>'+
       '<div class="card kpi"><div class="kpi-label">CMV real</div><div class="kpi-value tabular" style="color:'+(pT>meta?'var(--critical)':'var(--good)')+'">'+(pT===null?'—':fmt1.format(pT)+'%')+'</div><div class="kpi-sub">'+brl0(T.cmv)+' · meta '+meta+'% · '+(pT===null?'':((pT>meta?'+':'−')+brl0(Math.abs(pT-meta)/100*T.fat)+(pT>meta?' acima':' abaixo')))+'</div><div class="kpi-dono">Dono: '+LEIT_DONO.cmv+'</div></div>'+

@@ -834,7 +834,6 @@ var ORDEM = [
   {id: 'res', nome: '(−) Reservas: 13º e imposto', grupos: ['r13', 'imp'], dono: 'imp'},
   {id: 'sob', nome: '= Sobra do negócio', tipo: 'res', dono: 'sob'},
   {id: 'roy', nome: '(−) Royalties', grupos: ['roy'], dono: 'roy', diretoria: true},
-  {id: 'ret', nome: '(−) Retiradas de lucro', grupos: ['ret'], dono: 'ret', diretoria: true},
   {id: 'fim', nome: '= Resultado final', tipo: 'res forte', dono: 'fim', diretoria: true}
 ];
 var abertosDRE = {};
@@ -987,6 +986,7 @@ function semAcento(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, ''
 function linhasDet() {
   var L = [];
   D.DG.forEach(function (g) {
+    if (g.id === 'ret') return;   // retiradas de lucro fora da DRE da presidência (pedido de 14/12)
     if (g.k === 'pct') { if (g.id === 'ebp') L.push({tipo: 'pct', id: g.id, nome: 'Margem operacional, em % do bruto', g: g}); return; }
     if (g.id === 'mc') { L.push({tipo: 'info', id: 'mc', nome: 'Margem de contribuição (receita líquida, menos CMV e entregas)', g: g, desc: 'É a base do ponto de equilíbrio; na mandala do painel ela sai também sem os royalties.'}); return; }
     if (g.f) { L.push({tipo: (g.id === 'fim' || g.id === 'ebitda') ? 'res forte' : 'res', id: g.id, nome: g.t, g: g}); return; }
@@ -1190,7 +1190,7 @@ function linhaSim(X, R, Sm, tipo, id, nome, opt) {
 function htmlSimTabela(X, R, Sm) {
   var h = '<div class="tabela-rolo"><table class="dre sim"><thead><tr><th>Linha</th><th>Real R$</th><th>Real %</th><th>Simulado R$</th><th>Simulado %</th><th title="Quando a venda muda: R$ fica parado, % acompanha">Trava</th><th>Efeito</th></tr></thead><tbody>';
   D.DG.forEach(function (g) {
-    if (S.loja && (g.id === 'roy' || g.id === 'ret' || g.id === 'fim')) return;
+    if (g.id === 'ret' || (S.loja && (g.id === 'roy' || g.id === 'fim'))) return;
     if (g.k === 'pct' || g.id === 'mc') return;
     if (g.c) {
       if (!g.c.length) return;

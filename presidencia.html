@@ -136,6 +136,16 @@ main{padding-bottom:40px}
 .dif-linha .val b{font-family:var(--f-mono);font-size:15px;display:block;white-space:nowrap}
 .dif-linha .val .mais{color:var(--r-tx)}.dif-linha .val .menos{color:var(--v-tx)}
 .dif-linha .leit{grid-column:1/-1;font-size:12.5px;color:var(--texto-2);background:#fff;border-left:3px solid var(--alho);padding:6px 10px;border-radius:6px}
+.dif-linha.clic{cursor:pointer}.dif-linha.clic:hover{border-color:var(--linha-f)}.dif-linha.aberto{border-color:var(--roxo)}
+.pipa{grid-column:1/-1;display:grid;grid-template-columns:minmax(220px,280px) 1fr;gap:14px;background:#fff;border:1px solid var(--linha);border-radius:var(--r-md);padding:12px;cursor:default}
+.pipa-t{font-weight:800;font-size:13px;color:var(--roxo);margin-bottom:4px}
+.pipa-g{width:100%;height:auto}.pipa-g .pg-v{font:700 13px var(--f-mono);fill:var(--texto)}.pipa-g .pg-r{font-size:9.5px;letter-spacing:.06em;fill:var(--quieto);font-weight:700}.pipa-g .pg-gap{font:800 19px var(--f-mono)}
+.pipa-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pipa-l li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.4;background:var(--cartao-q);border:1px solid var(--linha);border-radius:10px;padding:8px 10px}
+.pipa-l .pl{flex:none;width:28px;height:28px;border-radius:7px;background:#E96821;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}.pipa-l .pl.a{background:#2B4899}
+.pipa-l small{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--texto-2)}
+.pipa-l em{display:block;font-style:normal;font-size:11.5px;color:var(--quieto);margin-top:3px}
+@media (max-width:700px){.pipa{grid-template-columns:1fr}}
 .dif-total{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:var(--r-md);background:var(--roxo);color:#fff;font-size:14px}
 .dif-total b{font-family:var(--f-mono);font-size:17px;white-space:nowrap}
 .dif-eixo{display:grid;grid-template-columns:minmax(170px,1.05fr) 2fr minmax(160px,.9fr);gap:12px;font-size:11.5px;color:var(--quieto);padding:0 10px}
@@ -810,17 +820,65 @@ function htmlCem(e, m, M, titulo) {
 }
 
 /* ---------------------------------------------------------------- de quem é a diferença */
+/* ---------------------------------------------------------------- PIPA: o GAP de cada linha (clique no "No colo de quem", 14/12) */
+var DIFX = null;
+var PIPA_G = {cmv: ['cmv'], cmo: ['cmof', 'cmov'], fixo: ['ocu', 'ope', 'adm'], 'var': ['var'], ent: ['ent'], ded: ['ded']};
+var PIPA_PLANO = {
+  cmv: 'Rever as fichas técnicas e o preço de compra dos itens que mais subiram; conferir inventário, perdas e desperdício; decidir se o aumento vai para o preço de venda.',
+  cmo: 'Rever escala, horas extras e freelancers loja a loja contra o volume de venda; separar o que é pontual no mês (como a 1ª parcela do 13º) do que é recorrente.',
+  fixo: 'Rever os contratos e reajustes das maiores contas; renegociar aluguel, utilidades e serviços; cortar o que não se paga em venda.',
+  'var': 'Abrir as contas variáveis que mais subiram e pedir a explicação de cada lançamento ao responsável.',
+  ent: 'Conferir a taxa por entrega (TAON e iFood) e o custo por pedido; renegociar com o operador logístico e revisar a taxa cobrada do cliente.',
+  ded: 'Conferir taxas de cartão, do iFood e cancelamentos; renegociar as taxas com as adquirentes.'
+};
+function pipaGraf(x) {
+  var W = 290, H = 190, top = 26, base = 160, mx = Math.max(x.p, x.g) * 1.18 || 1;
+  var y = function (v) { return base - v / mx * (base - top); }, acima = x.dif > 0, cor = acima ? '#E96821' : '#35632A';
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="pipa-g" role="img" aria-label="Meta ' + F1.format(x.g) + '% e realizado ' + F1.format(x.p) + '%">';
+  s += '<line x1="20" x2="' + (W - 10) + '" y1="' + base + '" y2="' + base + '" stroke="#C9BFB0"/>';
+  s += '<rect x="30" y="' + y(x.g).toFixed(1) + '" width="62" height="' + (base - y(x.g)).toFixed(1) + '" rx="3" fill="#2D204E"/>';
+  s += '<rect x="112" y="' + y(x.p).toFixed(1) + '" width="62" height="' + (base - y(x.p)).toFixed(1) + '" rx="3" fill="' + cor + '"/>';
+  s += '<text x="61" y="' + (y(x.g) - 7).toFixed(1) + '" text-anchor="middle" class="pg-v">' + F1.format(x.g) + '%</text>';
+  s += '<text x="143" y="' + (y(x.p) - 7).toFixed(1) + '" text-anchor="middle" class="pg-v">' + F1.format(x.p) + '%</text>';
+  s += '<text x="61" y="' + (base + 18) + '" text-anchor="middle" class="pg-r">META</text><text x="143" y="' + (base + 18) + '" text-anchor="middle" class="pg-r">REALIZADO</text>';
+  var y1 = y(Math.max(x.p, x.g)), y2 = y(Math.min(x.p, x.g));
+  s += '<line x1="92" x2="182" y1="' + y(x.g).toFixed(1) + '" y2="' + y(x.g).toFixed(1) + '" stroke="#2D204E" stroke-dasharray="3 3"/>';
+  s += '<path d="M184 ' + y1.toFixed(1) + ' h6 V' + y2.toFixed(1) + ' h-6" fill="none" stroke="' + (acima ? '#B81D22' : '#35632A') + '" stroke-width="2"/>';
+  var ym = (y1 + y2) / 2;
+  s += '<text x="196" y="' + (ym - 14).toFixed(1) + '" class="pg-r">GAP</text><text x="196" y="' + (ym + 4).toFixed(1) + '" class="pg-gap" fill="' + (acima ? '#B81D22' : '#35632A') + '">' + F2.format(Math.abs(x.pp)) + '</text><text x="196" y="' + (ym + 17).toFixed(1) + '" class="pg-r">pontos ' + (acima ? 'acima' : 'abaixo') + '</text>';
+  return s + '</svg>';
+}
+function htmlPipa(e, m, M, x) {
+  var acima = x.dif > 0, L = contasDe(e, m, PIPA_G[x.k] || []).map(function (c) { return {n: c.n, v: -c.v}; });
+  var fa = m > 0 ? folhaDe(e, m - 1) : null, Mant = m > 0 ? met(e, m - 1) : null;
+  var maiores = L.slice().sort(function (a, b) { return b.v - a.v; }).slice(0, 3);
+  var subiu = fa ? L.map(function (c) { return {n: c.n, d: c.v - (ok(fa[c.n]) ? -fa[c.n] : 0)}; }).filter(function (c) { return c.d >= 1; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 3) : [];
+  var prox = MESES[((m === -1 ? D.accFim : m) + 1) % 12];
+  var causa = maiores.length ? 'As maiores contas: ' + lst(maiores.map(function (c) { return esc(c.n) + ' ' + rs(c.v); })) + '.' : 'Sem contas abertas na linha.';
+  if (subiu.length) causa += ' O que mais subiu contra ' + MESES[m - 1] + ': ' + lst(subiu.map(function (c) { return esc(c.n) + ' +' + rs(c.d); })) + '.';
+  if (Mant && ok(Mant[x.k])) causa += ' Em ' + MESES[m - 1] + ' a linha estava em ' + pct(Mant[x.k] / Mant.rb * 100) + '.';
+  if (x.k === 'cmo' && M.decimo > 1000 && m >= 0) causa += ' Dentro do CMO está a 1ª parcela do 13º (' + rs(M.decimo) + ').';
+  var prob = esc(x.nome) + ' em <b>' + pct(x.p) + '</b> (' + rs(Math.abs(x.v)) + ') com meta de <b>' + F1.format(x.g) + '%</b> (' + rs(x.g / 100 * M.rb) + '): ' + (acima ? '<b class="ruim">' + rs(x.dif) + ' acima da meta</b>.' : '<b class="bom">dentro da meta, folga de ' + rs(-x.dif) + '</b>.');
+  var plano = acima ? PIPA_PLANO[x.k] : 'Manter: a linha está dentro da meta. Acompanhar para não perder a folga.';
+  var h = '<div class="pipa"><div class="pipa-graf"><div class="pipa-t">Problema é a lacuna entre a meta e o realizado</div>' + pipaGraf(x) + '</div><ol class="pipa-l">';
+  h += '<li><span class="pl">P</span><div><small>Problema</small>' + prob + '</div></li>';
+  h += '<li><span class="pl">I</span><div><small>Identificar a causa raiz</small>' + causa + '<em>Perguntar o porquê até chegar na causa, não no sintoma.</em></div></li>';
+  h += '<li><span class="pl">P</span><div><small>Plano de ação</small>' + plano + '<em>O que, quem e quando · Quem: ' + esc(x.dono) + ' · Quando: até o fechamento de ' + prox + '</em></div></li>';
+  h += '<li><span class="pl a">A</span><div><small>Acompanhamento</small>Volta na próxima Nota 10, semana a semana: ' + esc(x.nome) + ' contra a meta de ' + F1.format(x.g) + '%' + (acima ? ', mostrando quanto do GAP de ' + rs(x.dif) + ' já foi fechado' : '') + '. Fechamento de ' + prox + '.</div></li>';
+  return h + '</ol></div>';
+}
 function htmlDif(e, m, M) {
   var L = difs(M), mx = 1; L.forEach(function (x) { mx = Math.max(mx, Math.abs(x.dif)); });
   var acima = 0, folga = 0; L.forEach(function (x) { if (x.dif > 0) acima += x.dif; else folga += x.dif; });
   var h = '<div class="dif-eixo"><span>Linha e dono</span><span><span>folga</span><span>acima da régua</span></span><span style="text-align:right">diferença</span></div><div class="dif">';
   L.forEach(function (x) {
     var w = Math.abs(x.dif) / mx * 50;
-    h += '<div class="dif-linha"><div class="nome"><b>' + esc(x.nome) + ' · ' + pct(x.p) + ' · ' + rs(Math.abs(x.v)) + '</b><small>régua ' + F1.format(x.g) + '% = ' + rs(x.g / 100 * M.rb) + ' · ' + esc(x.dono) + '</small></div>' +
+    h += '<div class="dif-linha clic' + (DIFX === x.k ? ' aberto' : '') + '" data-dif="' + x.k + '" role="button" tabindex="0" aria-expanded="' + (DIFX === x.k) + '" title="Clique para ver o GAP e a PIPA"><div class="nome"><b>' + (DIFX === x.k ? '▾ ' : '▸ ') + esc(x.nome) + ' · ' + pct(x.p) + ' · ' + rs(Math.abs(x.v)) + '</b><small>régua ' + F1.format(x.g) + '% = ' + rs(x.g / 100 * M.rb) + ' · ' + esc(x.dono) + '</small></div>' +
       '<div class="dif-barra"><span class="eixo"></span><span class="b ' + (x.dif > 0 ? 'mais' : 'menos') + '" style="width:' + w.toFixed(2) + '%"></span></div>' +
       '<div class="val"><b class="' + (x.dif > 0 ? 'mais' : 'menos') + '">' + rsS(x.dif) + '</b>' + pts(x.pp) + '</div>';
     if (x.k === 'cmo' && M.decimo > 1000 && m >= 0) { var sem = x.dif - M.decimo; h += '<div class="leit">Dentro do CMO estão ' + rs(M.decimo) + ' da 1ª parcela do 13º. Sem ela, o CMO fica em ' + pct((M.cmo - M.decimo) / M.rb * 100) + ': ' + (sem > 0 ? rs(sem) + ' acima' : rs(-sem) + ' abaixo') + ' da régua de 25%.</div>'; }
     if (x.k === 'ded' && D.parcial[m]) h += '<div class="leit">Mês parcial (' + esc(String(D.parcial[m]).replace(/^[^:]*:\s*/, '')) + '), então esta folga tende a diminuir.</div>';
+    if (DIFX === x.k) h += htmlPipa(e, m, M, x);
     if (x.k === 'ent' && m >= 9) h += '<div class="leit">A régua de entregas é de 8% (a entrega do iFood está dentro). Desde outubro a entrega do iFood (' + rs(-M.cont('Entrega iFood')) + ') está nesta linha, e não nas deduções.</div>';
     h += '</div>';
   });
@@ -2081,7 +2139,7 @@ function render(opts) {
 }
 
 document.addEventListener('click', function (ev) {
-  var t = ev.target.closest('button, [data-pcx], [data-abre], [data-esc], [data-sim-abre], tr[data-esc]'); if (!t) return;
+  var t = ev.target.closest('button, [data-pcx], [data-dif], [data-abre], [data-esc], [data-sim-abre], tr[data-esc]'); if (!t) return;
   if (t.hasAttribute('data-modo')) { S.v = t.getAttribute('data-modo'); if (S.v === 'perguntas' && PQ.ultimo) render({ancora: 'pq-' + PQ.ultimo}); else render({topo: true}); return; }
   if (t.hasAttribute('data-pq-tema')) { PQ.tema = t.getAttribute('data-pq-tema'); render({semAnima: true, ancora: 'pq-lista'}); return; }
   if (t.hasAttribute('data-pq-so')) { PQ.so = !PQ.so; render({semAnima: true, ancora: 'pq-lista'}); return; }
@@ -2090,6 +2148,7 @@ document.addEventListener('click', function (ev) {
   if (t.hasAttribute('data-pq-vai')) { PQ.tema = 'todos'; PQ.so = false; PQ.busca = ''; render({semAnima: true, ancora: 'pq-' + t.getAttribute('data-pq-vai')}); return; }
   if (t.hasAttribute('data-pq-ver')) { irPara(t.getAttribute('data-pq-ver')); return; }
   if (t.hasAttribute('data-pq-imprimir')) { PQ.treino = false; PQ.vistas = {}; render({semAnima: true}); setTimeout(function () { window.print(); }, 80); return; }
+  if (t.hasAttribute('data-dif')) { if (ev.target.closest('.pipa')) return; var dk = t.getAttribute('data-dif'); DIFX = DIFX === dk ? null : dk; render({semAnima: true, ancora: 'g-dif'}); return; }
   if (t.hasAttribute('data-pcx')) { var px = t.getAttribute('data-pcx'); if (px === 'imp') PCX.imp = !PCX.imp; else if (px === 'rs') PCX.rs = !PCX.rs; else if (px === 'mira') PCX.mira = !PCX.mira; else if (px === 'rcom' || px === 'rsem') PCX.res13 = px === 'rsem'; else PCX.sem13 = px === 'sem'; render({semAnima: true}); return; }
   if (t.hasAttribute('data-mes')) { S.m = +t.getAttribute('data-mes'); render(); return; }
   if (t.hasAttribute('data-abre')) { var id = t.getAttribute('data-abre'); abertosDRE[id] = !abertosDRE[id]; render({semAnima: true}); return; }
@@ -2114,7 +2173,7 @@ document.addEventListener('click', function (ev) {
 document.addEventListener('keydown', function (ev) {
   if (ev.key !== 'Enter' && ev.key !== ' ') return;
   var t = ev.target; if (t.tagName === 'INPUT' || t.tagName === 'BUTTON' || t.tagName === 'SELECT') return;
-  if (t.hasAttribute('data-pcx') || t.hasAttribute('data-abre') || t.hasAttribute('data-esc') || t.classList.contains('seta')) { ev.preventDefault(); t.click(); }
+  if (t.hasAttribute('data-dif') || t.hasAttribute('data-pcx') || t.hasAttribute('data-abre') || t.hasAttribute('data-esc') || t.classList.contains('seta')) { ev.preventDefault(); t.click(); }
 });
 document.addEventListener('change', function (ev) {
   var t = ev.target;

@@ -739,7 +739,7 @@ function wN(n) { return (n < 10 ? '0' : '') + n; }
 function resumoWhats(m) {
   if (m < 0) m = D.accFim;
   var M = met('Consolidado', m), A = m > 0 ? met('Consolidado', m - 1) : null, F = fat('Consolidado', m); if (!M) return '';
-  var MES = cap(MESES[m]), MA = A ? cap(MESES[m - 1]) : '', aa = '/26', SEP = '━━━━━━━━━━━━━━';
+  var MES = cap(MESES[m]), MA = A ? cap(MESES[m - 1]) : '', aa = '/26', SEP = '\u0000';
   var p = function (X, k) { return X && ok(X[k]) && X.rb ? X[k] / X.rb * 100 : null; };
   var lojas = D.lojas.map(function (l) { var X = met(l, m); return X ? {l: l, n: nomeLoja(l), X: X, A: m > 0 ? met(l, m - 1) : null} : null; }).filter(Boolean);
   var T = [];
@@ -747,10 +747,18 @@ function resumoWhats(m) {
   T.push('*SAL Restaurantes — Grupo Ragga*', '');
   T.push('Rapha, segue o resumo gerencial da DRE de ' + MESES[m] + ', com os principais indicadores, comparativos e prioridades para atuação.', '');
   T.push('🔗 *Painel completo:*', 'https://painel-de-dre.vercel.app/#presidencia', '');
+  // conclusão executiva (no topo)
+  T.push('📌 *CONCLUSÃO EXECUTIVA*', '');
+  if (A) T.push((M.rb >= A.rb ? '🟢' : '🔴') + ' Faturamento mensal: ' + wPS((M.rb - A.rb) / A.rb * 100));
+  if (F.a25) T.push((F.vsA25 >= 0 ? '🟢' : '🔴') + ' Faturamento anual: ' + wPS(F.vsA25));
+  if (F.mesmas) T.push((F.vsMl >= 0 ? '🟢' : '🔴') + ' Faturamento anual nas mesmas lojas: ' + wPS(F.vsMl));
+  if (A) T.push((p(M, 'pc') > p(A, 'pc') ? '🔴 Aumento' : '🟢 Redução') + ' do Prime Cost: ' + wPP(p(M, 'pc') - p(A, 'pc')));
+  T.push('🎯 Margem operacional: ' + wP(p(M, 'ebitda')) + ' (Antes dos Royalties)');
+  T.push((M.fim >= 0 ? '🟢' : '🔴') + ' Resultado final: ' + wRs(M.fim) + ' | ' + wP(p(M, 'fim')) + ' (Após os Royalties)', '');
   // faturamento
   T.push(SEP, '🌐 *REDE CONSOLIDADA*', '', '💰 *FATURAMENTO: ' + wRs(M.rb) + '*', '');
-  if (A) { var dM = M.rb - A.rb; T.push('📅 *Comparativo mensal*', '• ' + MA + aa + ': ' + wRs(A.rb), '• ' + MES + aa + ': ' + wRs(M.rb), (dM >= 0 ? '🟢 Crescimento de *' : '🔴 Queda de *') + F1.format(Math.abs(dM / A.rb * 100)) + '% | ' + wRsS(dM) + '*', ''); }
-  if (F.a25) { var dA = M.rb - F.a25; T.push('📅 *Comparativo anual*', '• ' + MES + '/25: ' + wRs(F.a25), '• ' + MES + aa + ': ' + wRs(M.rb), (dA >= 0 ? '🟢 Crescimento de *' : '🔴 Queda de *') + F1.format(Math.abs(F.vsA25)) + '% | ' + wRsS(dA) + '*', ''); }
+  if (A) { var dM = M.rb - A.rb; T.push('📅 *Comparativo mensal*', '• ' + MES + aa + ': ' + wRs(M.rb), '• ' + MA + aa + ': ' + wRs(A.rb), (dM >= 0 ? '🟢 Crescimento de *' : '🔴 Queda de *') + F1.format(Math.abs(dM / A.rb * 100)) + '% | ' + wRsS(dM) + '*', ''); }
+  if (F.a25) { var dA = M.rb - F.a25; T.push('📅 *Comparativo anual*', '• ' + MES + aa + ': ' + wRs(M.rb), '• ' + MES + '/25: ' + wRs(F.a25), (dA >= 0 ? '🟢 Crescimento de *' : '🔴 Queda de *') + F1.format(Math.abs(F.vsA25)) + '% | ' + wRsS(dA) + '*', ''); }
   if (F.mesmas && F.novas && F.novas.length) {
     var rbN = 0; F.novas.forEach(function (l) { rbN += rbDe(l, [m]) || 0; }); var nn = F.novas.map(nomeLoja).join(', ');
     T.push('🏪 *Impacto da inauguração: ' + nn + '*', '• Faturamento: ' + wRs(rbN), '• Representatividade na rede: ' + wP(rbN / M.rb * 100), '• Faturamento sem ' + nn + ': ' + wRs(F.rbMl), '');
@@ -761,31 +769,29 @@ function resumoWhats(m) {
     T.push(SEP, '📉 *EVOLUÇÃO DOS CUSTOS*', '');
     [['📦', 'CMV', 'cmv'], ['👥', 'CMO', 'cmo'], ['📊', 'PRIME COST', 'pc']].forEach(function (c) {
       var d = p(M, c[2]) - p(A, c[2]), dr = M[c[2]] - A[c[2]];
-      T.push(c[0] + ' *' + c[1] + '*', '• ' + MA + ': ' + wP(p(A, c[2])) + ' | ' + wRs(A[c[2]]), '• ' + MES + ': ' + wP(p(M, c[2])) + ' | ' + wRs(M[c[2]]), (d > 0 ? '🔴 Aumento de *' : '🟢 Redução de *') + F1.format(Math.abs(d)) + ' p.p. | ' + wRs(Math.abs(dr)) + '*');
+      var lA = '• ' + MA + ': ' + wP(p(A, c[2])) + ' | ' + wRs(A[c[2]]), lM = '• ' + MES + ': ' + wP(p(M, c[2])) + ' | ' + wRs(M[c[2]]);
+      T.push(c[0] + ' *' + c[1] + '*', c[2] === 'pc' ? lM : lA, c[2] === 'pc' ? lA : lM, (d > 0 ? '🔴 Aumento de *' : '🟢 Redução de *') + F1.format(Math.abs(d)) + ' p.p. | ' + wRs(Math.abs(dr)) + '*');
       var g = REGUA[c[2]].g, dm = p(M, c[2]) - g, dmr = dm / 100 * M.rb;
       T.push((dm > 0 ? '⚠️ ' + MES + ' está *' + F1.format(dm) + ' p.p. acima da meta de ' + g + '%*, o que representa *' + wRs(dmr) + '*' : '✅ ' + MES + ' está *' + F1.format(-dm) + ' p.p. abaixo da meta de ' + g + '%* (folga de ' + wRs(-dmr) + ')') + '.');
       if (c[2] !== 'cmv' && M.decimo > 1000) { var sd = (M[c[2]] - M.decimo) / M.rb * 100 - g; T.push('ℹ️ ' + (c[2] === 'cmo' ? 'O aumento é por conta da 1ª parcela do 13º' : 'Inclui a 1ª parcela do 13º') + ' (' + wRs(M.decimo) + '). Sem ela, o ' + (c[2] === 'cmo' ? 'CMO' : 'Prime Cost') + ' seria ' + wP((M[c[2]] - M.decimo) / M.rb * 100) + (sd > 0 ? ', ainda ' + F1.format(sd) + ' p.p. acima da meta (' + wRs(sd / 100 * M.rb) + ').' : ', ' + F1.format(-sd) + ' p.p. abaixo da meta.')); }
       T.push('');
     });
-    var dpc = M.pc - A.pc, dcmo = M.cmo - A.cmo;
-    if (dpc > 0 && dcmo > 0) T.push('⚠️ O CMO representa aproximadamente *' + F0.format(Math.min(100, dcmo / dpc * 100)) + '% do aumento financeiro do Prime Cost*.');
-    T.push('');
   }
   // desempenho
   var n = lojas.length, pre = lojas.filter(function (x) { return x.X.fim < 0; }), luc = lojas.filter(function (x) { return x.X.fim >= 0; });
   var acima = lojas.filter(function (x) { return p(x.X, 'ebitda') >= REGUA.ebitda.g; });
   T.push(SEP, '*Desempenho das ' + n + ' operações:*', '');
   var nomes = function (arr) { return arr.map(function (x) { return x.n; }).join(', '); };
-  T.push('🔴 *' + wN(pre.length) + ' com prejuízo* (resultado final) — ' + F0.format(pre.length / n * 100) + '%', nomes(pre.sort(function (a, b) { return a.X.fim - b.X.fim; })), '');
-  T.push('🟢 *' + wN(luc.length) + ' com lucro* — ' + F0.format(luc.length / n * 100) + '%', nomes(luc.sort(function (a, b) { return b.X.fim - a.X.fim; })), '');
-  T.push('🎯 *' + wN(acima.length) + ' com margem operacional de ' + REGUA.ebitda.g + '% ou mais* (sem contabilizar os royalties) — ' + F0.format(acima.length / n * 100) + '%', nomes(acima.sort(function (a, b) { return p(b.X, 'ebitda') - p(a.X, 'ebitda'); })), '');
+  T.push('🔴 *' + wN(pre.length) + ' com prejuízo* (resultado final)', nomes(pre.sort(function (a, b) { return a.X.fim - b.X.fim; })), '');
+  T.push('🟢 *' + wN(luc.length) + ' com lucro*', nomes(luc.sort(function (a, b) { return b.X.fim - a.X.fim; })), '');
+  T.push('🎯 *' + wN(acima.length) + ' com margem operacional de ' + REGUA.ebitda.g + '% ou mais* (sem contabilizar os royalties)', nomes(acima.sort(function (a, b) { return p(b.X, 'ebitda') - p(a.X, 'ebitda'); })), '');
   var top = function (tit, arr, fmt) { T.push(SEP, tit, ''); arr.forEach(function (x, i) { T.push(fmt(x, i)); }); T.push(''); };
   var ord = ['1º', '2º', '3º', '4º', '5º'], med = ['🥇', '🥈', '🥉'];
   top('📦 *TOP 5 — PIORES CMVs*', lojas.slice().sort(function (a, b) { return p(b.X, 'cmv') - p(a.X, 'cmv'); }).slice(0, 5), function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'cmv')) + ' | ' + wRs(x.X.cmv) + '*'; });
   top('👥 *TOP 5 — PIORES CMOs*', lojas.slice().sort(function (a, b) { return p(b.X, 'cmo') - p(a.X, 'cmo'); }).slice(0, 5), function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'cmo')) + ' | ' + wRs(x.X.cmo) + '*'; });
   top('🏆 *TOP 3 — MELHORES MARGENS OPERACIONAIS* (sem contabilizar os royalties)', lojas.slice().sort(function (a, b) { return p(b.X, 'ebitda') - p(a.X, 'ebitda'); }).slice(0, 3), function (x, i) { return med[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'ebitda')) + ' | ' + wRs(x.X.ebitda) + '*'; });
-  top('💰 *TOP 3 — MAIORES LUCROS (resultado final)*', lojas.slice().sort(function (a, b) { return b.X.fim - a.X.fim; }).slice(0, 3), function (x, i) { return med[i] + ' ' + x.n + ' — *' + wRs(x.X.fim) + ' | ' + wP(p(x.X, 'fim')) + '*'; });
   top('🚨 *TOP 3 — PIORES MARGENS OPERACIONAIS* (sem contabilizar os royalties)', lojas.slice().sort(function (a, b) { return p(a.X, 'ebitda') - p(b.X, 'ebitda'); }).slice(0, 3), function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wP(p(x.X, 'ebitda')) + ' | ' + wRs(x.X.ebitda) + '*'; });
+  top('💰 *TOP 3 — MAIORES LUCROS (resultado final)*', lojas.slice().sort(function (a, b) { return b.X.fim - a.X.fim; }).slice(0, 3), function (x, i) { return med[i] + ' ' + x.n + ' — *' + wRs(x.X.fim) + ' | ' + wP(p(x.X, 'fim')) + '*'; });
   var prej = lojas.filter(function (x) { return x.X.fim < 0; }).sort(function (a, b) { return a.X.fim - b.X.fim; }).slice(0, 3);
   if (prej.length) top('🔴 *TOP 3 — MAIORES PREJUÍZOS (resultado final)*', prej, function (x, i) { return ord[i] + ' ' + x.n + ' — *' + wRs(x.X.fim) + ' | ' + wP(p(x.X, 'fim')) + '*'; });
   // destaques
@@ -816,18 +822,9 @@ function resumoWhats(m) {
   if (F.mesmas && F.difMl < 0) T.push('*' + NUM[k++ - 1] + ' Recuperação do faturamento das operações existentes*', '', 'Reverter a retração anual de ' + F1.format(Math.abs(F.vsMl)) + '%, equivalente a ' + wRs(-F.difMl) + ', nas mesmas lojas.', '');
   var melhor = lojas.slice().sort(function (a, b) { return p(b.X, 'ebitda') - p(a.X, 'ebitda'); })[0];
   if (k <= 6) T.push('*' + NUM[k++ - 1] + ' Consolidar as operações em recuperação*', '', (sai.length ? 'Sustentar a evolução da ' + lst(sai.map(function (x) { return x.n; })) + ' e utilizar' : 'Utilizar') + ' a ' + melhor.n + ' como referência de controle de CMO e margem operacional.', '');
-  // conclusão
-  T.push(SEP, '📌 *CONCLUSÃO EXECUTIVA*', '');
-  if (A) T.push((M.rb >= A.rb ? '🟢' : '🔴') + ' Faturamento mensal: ' + wPS((M.rb - A.rb) / A.rb * 100));
-  if (F.a25) T.push((F.vsA25 >= 0 ? '🟢' : '🔴') + ' Faturamento anual: ' + wPS(F.vsA25));
-  if (F.mesmas) T.push((F.vsMl >= 0 ? '🟢' : '🔴') + ' Faturamento anual nas mesmas lojas: ' + wPS(F.vsMl));
-  if (A) T.push((p(M, 'pc') > p(A, 'pc') ? '🔴 Aumento' : '🟢 Redução') + ' do Prime Cost: ' + wPP(p(M, 'pc') - p(A, 'pc')));
-  if (A && A.fim) T.push((M.fim >= A.fim ? '🟢' : '🔴') + ' Variação do resultado: ' + wPS((M.fim - A.fim) / Math.abs(A.fim) * 100) + ' (' + wRsS(M.fim - A.fim) + ')');
-  T.push((M.fim >= 0 ? '🟢' : '🔴') + ' Resultado final: ' + wRs(M.fim) + ' | ' + wP(p(M, 'fim')));
-  T.push('🎯 Margem operacional: ' + wP(p(M, 'ebitda')) + ' (meta ' + REGUA.ebitda.g + '% ou mais)', '');
   if (A) T.push('O principal desafio da rede é a recuperação da rentabilidade. ' + (M.rb < A.rb ? 'Enquanto o faturamento caiu ' + F1.format(Math.abs((M.rb - A.rb) / A.rb * 100)) + '% frente a ' + MESES[m - 1] : 'Mesmo com o faturamento ' + wPS((M.rb - A.rb) / A.rb * 100) + ' frente a ' + MESES[m - 1]) + (M.fim < A.fim ? ', perdemos ' + wRs(A.fim - M.fim) + ' em resultado.' : ', o resultado melhorou ' + wRs(M.fim - A.fim) + '.'), '');
   T.push('Precisamos direcionar nossos esforços para a eficiência das operações existentes, garantindo que o crescimento e a expansão da rede sejam acompanhados de geração de resultado.');
-  return T.join('\n');
+  return T.filter(function (x) { return x !== SEP; }).join('\n');
 }
 window.__resumoWhats = function (m) { return resumoWhats(m); };   // o botão Resumo gerencial do painel usa o mesmo texto (15/12)
 function abrirWhats() {

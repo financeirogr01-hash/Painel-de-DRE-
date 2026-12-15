@@ -5890,24 +5890,28 @@
   function buildResumoDiretoria(){
     var s = fState.scope, m = fState.month;
     if(m===-1) return 'Selecione um mês (não o acumulado) para gerar o resumo diretoria.';
-    var mes = MONTH_FULL[m].toLowerCase(), pAnt = m>0 ? MONTH_FULL[m-1].toLowerCase() : '', hoje = new Date();
-    var dt = ('0'+hoje.getDate()).slice(-2)+'/'+('0'+(hoje.getMonth()+1)).slice(-2)+'/'+hoje.getFullYear();
+    var mes = MONTH_FULL[m].toLowerCase(), pAnt = m>0 ? MONTH_FULL[m-1].toLowerCase()+'/26' : '', hoje = new Date();
+    var APRES = {10:'14/12/2026'};   // data da apresentação financeira de cada mês
+    var dt = APRES[m] || (('0'+hoje.getDate()).slice(-2)+'/'+('0'+(hoje.getMonth()+1)).slice(-2)+'/'+hoje.getFullYear());
     var V = scopeStores(s).map(function(t){ var M = storeMetrics(t, m); return M ? {t:t, M:M, P: m>0 ? prevM(t, m) : null} : null; }).filter(Boolean);
     var piorT = V.length>1 ? V.slice().sort(function(a, b){ return rgPctRes(a.M) - rgPctRes(b.M); })[0] : null;
     function mil(v){ var a = Math.abs(v); return (v<0 ? '-' : '+')+'R$ '+(a>=1000 ? fmt1.format(a/1000)+' mil' : fmt2.format(a)); }
-    var L = ['📊 RESUMO DIRETORIA — DRE DE '+MONTH_FULL[m].toUpperCase()+(s==='Consolidado' ? '' : ' · '+scopeName(s).toUpperCase()), ''];
-    L.push('Segue resumo das DREs de '+mes+' organizada por unidade conforme apresentação diretoria financeiro '+dt+'.');
+    var L = ['📊 RESUMO DIRETORIA — DRE DE '+MONTH_FULL[m].toUpperCase()+'/26'+(s==='Consolidado' ? '' : ' · '+scopeName(s).toUpperCase()), ''];
+    L.push('Segue resumo das DREs de '+mes+' organizada por unidade conforme apresentação financeira '+dt+'.');
     L.push('');
     V.forEach(function(v){
       var M = v.M, P = v.P, rr = rgPctRes(M), dp = rgDescPct(M), dr = rgDrivers(M);
       L.push('🏪 '+v.t.toUpperCase(), '');
-      var B = ['Faturamento bruto: '+brl2(M.fb), 'CMV: '+pct2(M.pctCmv), 'CMO: '+pct2(M.pctCmo), 'Resultado operacional: '+brl2s(M.lop)+' | '+pct2s(rr)];
-      if(P && P.fb){ var vf = (M.fb/P.fb - 1)*100; B.push(Math.abs(vf)<0.005 ? 'O faturamento ficou estável sobre '+pAnt : 'O faturamento '+(vf<0 ? 'caiu ' : 'cresceu ')+pct2(Math.abs(vf))+' sobre '+pAnt); }
+      var B = ['Faturamento bruto: '+brl2(M.fb), 'CMV: '+pct2(M.pctCmv)+' | '+brl2(M.cmv), 'CMO: '+pct2(M.pctCmo)+' | '+brl2(M.cmo), 'Resultado operacional: '+brl2s(M.lop)+' | '+pct2s(rr)];
+      if(P && P.fb){ var vf = (M.fb/P.fb - 1)*100; B.push(Math.abs(vf)<0.005 ? 'O faturamento ficou estável sobre '+pAnt : 'O faturamento '+(vf<0 ? 'caiu ' : 'cresceu ')+pct2(Math.abs(vf))+' | '+brl2(Math.abs(M.fb-P.fb))+' sobre '+pAnt); }
       if(P){
-        if(P.lop>=0 && M.lop<0) B.push('A unidade saiu de '+mil(P.lop)+' para resultado negativo');
-        else if(P.lop<0 && M.lop>=0) B.push('A unidade saiu de '+mil(P.lop)+' para resultado positivo');
-        else if(M.lop<0) B.push('O prejuízo '+(M.lop<P.lop ? 'aumentou ' : 'diminuiu ')+brl2(Math.abs(M.lop-P.lop))+' frente a '+pAnt);
-        else B.push('O resultado '+(M.lop>=P.lop ? 'cresceu ' : 'caiu ')+brl2(Math.abs(M.lop-P.lop))+' frente a '+pAnt);
+        if(P.lop>=0 && M.lop<0) B.push('A unidade saiu de '+mil(P.lop)+' em '+pAnt+' para resultado negativo');
+        else if(P.lop<0 && M.lop>=0) B.push('A unidade saiu de '+mil(P.lop)+' em '+pAnt+' para resultado positivo');
+        else {
+          var dl = M.lop-P.lop, dpc = P.lop ? ' | '+pct2(Math.abs(dl/P.lop*100)) : '';
+          if(M.lop<0) B.push('O prejuízo '+(M.lop<P.lop ? 'aumentou ' : 'diminuiu ')+brl2(Math.abs(dl))+dpc+' frente a '+pAnt);
+          else B.push('O resultado '+(dl>=0 ? 'cresceu ' : 'caiu ')+brl2(Math.abs(dl))+dpc+' frente a '+pAnt);
+        }
       }
       if(dp>0.005) B.push('Descontos '+(dp>SIG.desc.y ? 'chegaram a ' : 'representaram ')+pct2(dp)+' do faturamento bruto');
       if(piorT && piorT.t===v.t && rr<0) B.push('Apresentou o pior percentual de resultado operacional');

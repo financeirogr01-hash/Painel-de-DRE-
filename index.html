@@ -1393,6 +1393,7 @@
         <h3 id="rgTitle">📊 Resumo gerencial</h3>
         <div class="rg-actions">
           <button type="button" class="primary" id="rgCopy">Copiar texto</button>
+          <button type="button" id="rgWhats" style="background:#1FA855;color:#fff;border-color:#1FA855" hidden>📲 Abrir no WhatsApp</button>
           <button type="button" id="rgClose">Fechar</button>
         </div>
       </div>
@@ -5865,6 +5866,7 @@
     return L.join('\n');
   }
   function openTextModal(title, sub, text){
+    document.getElementById('rgWhats').hidden = true;
     document.getElementById('rgTitle').textContent = title;
     document.getElementById('rgText').textContent = text;
     document.getElementById('rgSub').textContent = sub;
@@ -5875,16 +5877,33 @@
   document.getElementById('rpOpen').addEventListener('click', function(){
     openTextModal('📉 Resumo do plano de redução', 'Gerado a partir dos filtros atuais: '+scopeName(fState.scope)+' · '+periodName(fState.month)+'. Lojas com plano fixado usam o plano; as demais, a proposta atual.', buildResumoPlano());
   });
+  // 15/12: na rede, o Resumo gerencial é o resumo executivo da aba DRE SAL - PRESIDÊNCIA (o mesmo do botão de WhatsApp)
+  function rgPresTexto(cb){
+    var tenta = function(w){ try { return w && w.__resumoWhats ? w.__resumoWhats(fState.month) : null; } catch(e){ return null; } };
+    var pf = document.getElementById('presFrame'), t = pf && tenta(pf.contentWindow); if(t){ cb(t); return; }
+    var hf = document.getElementById('rgPresHid');
+    if(!hf){ hf = document.createElement('iframe'); hf.id = 'rgPresHid'; hf.setAttribute('aria-hidden','true'); hf.tabIndex = -1; hf.style.cssText = 'position:absolute;width:1200px;height:800px;left:-9999px;top:0;border:0;visibility:hidden'; hf.src = 'presidencia.html?r='+Date.now(); document.body.appendChild(hf); }
+    var n = 0, iv = setInterval(function(){ var x = tenta(hf.contentWindow); if(x || ++n > 60){ clearInterval(iv); cb(x); } }, 150);
+  }
   function openResumoGerencial(){
     document.getElementById('rgTitle').textContent = '📊 Resumo gerencial';
-    document.getElementById('rgText').textContent = buildResumoGerencial();
-    document.getElementById('rgSub').textContent = 'Gerado a partir dos filtros atuais: '+scopeName(fState.scope)+' · '+periodName(fState.month)+'. Mude mês/marca/loja no topo para gerar outro recorte.';
+    var rede = fState.scope === 'Consolidado', wb = document.getElementById('rgWhats');
+    wb.hidden = !rede;
+    if(rede){
+      document.getElementById('rgText').textContent = 'Montando o resumo executivo…';
+      document.getElementById('rgSub').textContent = 'Resumo executivo da rede · '+periodName(fState.month)+' · os mesmos números da aba DRE SAL - PRESIDÊNCIA. Para uma marca ou loja, mude o filtro no topo.';
+      rgPresTexto(function(t){ document.getElementById('rgText').textContent = t || buildResumoGerencial(); });
+    } else {
+      document.getElementById('rgText').textContent = buildResumoGerencial();
+      document.getElementById('rgSub').textContent = 'Gerado a partir dos filtros atuais: '+scopeName(fState.scope)+' · '+periodName(fState.month)+'. Mude mês/marca/loja no topo para gerar outro recorte.';
+    }
     var ov = document.getElementById('rgOverlay'); ov.hidden = false;
     document.getElementById('rgCopy').textContent = 'Copiar texto';
     document.getElementById('rgClose').focus();
   }
   function closeResumoGerencial(){ document.getElementById('rgOverlay').hidden = true; document.getElementById('rgOpen').focus(); }
   document.getElementById('rgOpen').addEventListener('click', openResumoGerencial);
+  document.getElementById('rgWhats').addEventListener('click', function(){ window.open('https://wa.me/?text='+encodeURIComponent(document.getElementById('rgText').textContent), '_blank', 'noopener'); });
   document.getElementById('rgClose').addEventListener('click', closeResumoGerencial);
   document.getElementById('rgOverlay').addEventListener('click', function(e){ if(e.target.id==='rgOverlay') closeResumoGerencial(); });
   document.addEventListener('keydown', function(e){ if(e.key==='Escape' && !document.getElementById('rgOverlay').hidden) closeResumoGerencial(); });

@@ -829,6 +829,7 @@ function resumoWhats(m) {
   T.push('Precisamos direcionar nossos esforços para a eficiência das operações existentes, garantindo que o crescimento e a expansão da rede sejam acompanhados de geração de resultado.');
   return T.join('\n');
 }
+window.__resumoWhats = function (m) { return resumoWhats(m); };   // o botão Resumo gerencial do painel usa o mesmo texto (15/12)
 function abrirWhats() {
   var txt = resumoWhats(S.m), P = document.createElement('div'); P.className = 'wz-fundo';
   P.innerHTML = '<div class="wz" role="dialog" aria-modal="true" aria-label="Resumo para WhatsApp"><div class="wz-topo"><b>Resumo executivo para WhatsApp · ' + esc(cap(MESES[S.m < 0 ? D.accFim : S.m])) + '</b><button type="button" class="wz-x" aria-label="Fechar">×</button></div>' +

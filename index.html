@@ -5849,10 +5849,30 @@
       L.push('      Com a redução: '+brl2(c.base-c.red)+' ('+pct2((c.base-c.red)/FB*100)+' do faturamento)');
     });
     L.push(RG_SEP);
+    // 15/12: diagnóstico organizado por unidade (faturamento, CMV, CMO, resultado, variação, descontos e status) antes do plano
+    var pAnt = m>0 ? MONTH_FULL[m-1].toLowerCase() : '';
+    var piorT = V.length>1 ? V.slice().sort(function(a, b){ return rgPctRes(a.M) - rgPctRes(b.M); })[0] : null;
+    function mil(v){ var a = Math.abs(v); return (v<0 ? '-' : '+')+'R$ '+(a>=1000 ? fmt1.format(a/1000)+' mil' : fmt2.format(a)); }
     V.forEach(function(v){
-      L.push(brandIcon(storeBrand(v.t))+' '+v.t.toUpperCase()+(v.fonte==='fixado' ? ' — PLANO FIXADO' : ''));
+      var M = v.M, P = m>0 ? prevM(v.t, m) : null, rr = rgPctRes(M), dp = rgDescPct(M), dr = rgDrivers(M);
+      L.push('🏪 '+v.t.toUpperCase()+(v.fonte==='fixado' ? ' — PLANO FIXADO' : ''));
       L.push('');
-      L.push('* Resultado atual: '+brl2s(v.lop)+' | '+pct2s(v.lop/v.fb*100));
+      var B = ['Faturamento bruto: '+brl2(M.fb), 'CMV: '+pct2(M.pctCmv), 'CMO: '+pct2(M.pctCmo), 'Resultado operacional: '+brl2s(M.lop)+' | '+pct2s(rr)];
+      if(P && P.fb){ var vf = (M.fb/P.fb - 1)*100; B.push(Math.abs(vf)<0.005 ? 'O faturamento ficou estável sobre '+pAnt : 'O faturamento '+(vf<0 ? 'caiu ' : 'cresceu ')+pct2(Math.abs(vf))+' sobre '+pAnt); }
+      if(P){
+        if(P.lop>=0 && M.lop<0) B.push('A unidade saiu de '+mil(P.lop)+' em '+pAnt+' para resultado negativo');
+        else if(P.lop<0 && M.lop>=0) B.push('A unidade saiu de '+mil(P.lop)+' em '+pAnt+' para resultado positivo');
+        else if(M.lop<0) B.push('O prejuízo '+(M.lop<P.lop ? 'aumentou ' : 'diminuiu ')+brl2(Math.abs(M.lop-P.lop))+' frente a '+pAnt);
+        else B.push('O resultado '+(M.lop>=P.lop ? 'cresceu ' : 'caiu ')+brl2(Math.abs(M.lop-P.lop))+' frente a '+pAnt);
+      }
+      if(dp>0.005) B.push('Descontos '+(dp>SIG.desc.y ? 'chegaram a ' : 'representaram ')+pct2(dp)+' do faturamento bruto');
+      if(piorT && piorT.t===v.t && rr<0) B.push('Apresentou o pior percentual de resultado operacional');
+      B.forEach(function(x, i){ L.push('* '+x+(i<4 ? '' : (i===B.length-1 ? '.' : ';'))); });
+      L.push('');
+      if(P && P.lop>=0 && M.lop<0 && rr>=-12) L.push('🔴 Status: queda relevante'+(dr.length ? ', puxada principalmente '+(/^(descontos|custos)/.test(dr[0]) ? 'pelos ' : 'pelo ')+dr[0] : '')+'.');
+      else L.push(rgStatus(M, P));
+      L.push('');
+      L.push('📉 Plano de redução');
       var q = v.fonte==='fixado' ? (rdPlan(v.t, m).cotaRede||0) : (v.quota||0);
       L.push('* Redução do plano: '+brl2(v.eco)+(q>0.005 ? ' ('+rdPctLabel(v.meta).toLowerCase()+' '+brl2(v.eco-q)+' + cota da rede '+brl2(q)+')' : ' ('+rdPctLabel(v.meta).toLowerCase()+')'));
       var any = false;

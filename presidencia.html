@@ -857,7 +857,7 @@ function htmlAbertura(e, m, M, F) {
   h += '<div class="sobrancelha">' + esc(m === -1 ? 'Acumulado de janeiro a ' + MESES[D.accFim] + ' de 2026' : cap(MESES[m]) + ' de 2026' + (D.parcial[m] ? ' · parcial' : '')) + ' · ' + esc(nomeEsc(e)) + ' · competência · tudo sobre o faturamento bruto</div>';
   h += '<h1>' + manchete(e, m, M) + '</h1>';
   h += '<ul class="resumo3"><li>' + ven + '</li><li>' + cus + '</li><li>' + sob + '</li></ul>';
-  h += '<div class="avisos">' + A.map(function (a) { return '<div class="aviso"><span>' + a + '</span></div>'; }).join('') + '<button type="button" class="ap-botao wz-botao" data-whats="1" title="Monta o resumo executivo do mês e abre no WhatsApp">📲 <span>Enviar resumo no WhatsApp</span></button>' + apBotao('bans') + '</div>';
+  h += '<div class="avisos">' + A.map(function (a) { return '<div class="aviso"><span>' + a + '</span></div>'; }).join('') + apBotao('bans') + '</div>';
   return h + '</div></section>';
 }
 

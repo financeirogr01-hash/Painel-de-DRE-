@@ -5857,7 +5857,7 @@
       var M = v.M, P = m>0 ? prevM(v.t, m) : null, rr = rgPctRes(M), dp = rgDescPct(M), dr = rgDrivers(M);
       L.push('🏪 '+v.t.toUpperCase()+(v.fonte==='fixado' ? ' — PLANO FIXADO' : ''));
       L.push('');
-      var B = ['Faturamento bruto: '+brl2(M.fb), 'CMV: '+pct2(M.pctCmv), 'CMO: '+pct2(M.pctCmo), 'Resultado operacional: '+brl2s(M.lop)+' | '+pct2s(rr)];
+      var B = ['Faturamento bruto: '+brl2(M.fb), 'CMV: '+pct2(M.pctCmv)+' | '+brl2(M.cmv), 'CMO: '+pct2(M.pctCmo)+' | '+brl2(M.cmo), 'Resultado operacional: '+brl2s(M.lop)+' | '+pct2s(rr)];
       if(P && P.fb){ var vf = (M.fb/P.fb - 1)*100; B.push(Math.abs(vf)<0.005 ? 'O faturamento ficou estável sobre '+pAnt : 'O faturamento '+(vf<0 ? 'caiu ' : 'cresceu ')+pct2(Math.abs(vf))+' sobre '+pAnt); }
       if(P){
         if(P.lop>=0 && M.lop<0) B.push('A unidade saiu de '+mil(P.lop)+' em '+pAnt+' para resultado negativo');

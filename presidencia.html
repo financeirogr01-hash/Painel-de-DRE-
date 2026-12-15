@@ -1128,15 +1128,15 @@ function linhaSem(e, m, tipo) {
   olhar = olhar.filter(function (x, i, a) { return a.indexOf(x) === i; });
   var nome = tipo === 'marca' ? logoMarca(e.slice(6)) + esc(nomeEsc(e)) : tipo === 'rede' ? esc(nomeEsc(e)) : (logoMarca(D.marcaDe[e]) + esc(nomeLoja(e)));
   var tit = olhar.length && tipo === 'loja' ? ' title="Olhar os vermelhos: ' + esc(olhar.join(' · ')) + '"' : '';
-  var fat1 = '<td class="sc f2-' + fV + ' g-ini"><b><i class="dot"></i>' + rsC(M.rb) + '</b><small>' + (ok(F.a25) && F.a25 ? '2025 ' + semVar(M.rb, F.a25, true, false) : 'sem 2025') + '</small>' + (A ? '<small>' + ma + ' ' + semVar(M.rb, A.rb, true, false) + '</small>' : '') + '</td>';
+  var fat1 = '<td class="sc f2-' + fV + ' g-ini"><b><i class="dot"></i>' + rsI(M.rb) + '</b><small>' + (ok(F.a25) && F.a25 ? '2025 ' + semVar(M.rb, F.a25, true, false) : 'sem 2025') + '</small>' + (A ? '<small>' + ma + ' ' + semVar(M.rb, A.rb, true, false) + '</small>' : '') + '</td>';
   var eq = Q.st === 'semPE' ? '<td class="sc f2-vermelho g-ini"><b><i class="dot"></i>sem ponto</b><small>margem negativa</small></td>' : Q.st === 'na' ? '<td class="sc f2-cinza g-ini"><b>n/d</b></td>' :
-    '<td class="sc f2-' + (Q.dif >= 0 ? 'verde' : 'vermelho') + ' g-ini"><b><i class="dot"></i>' + rsC(Math.abs(Q.dif)) + '</b><small>' + (Q.dif >= 0 ? 'folga' : 'falta') + '</small></td>';
+    '<td class="sc f2-' + (Q.dif >= 0 ? 'verde' : 'vermelho') + ' g-ini"><b><i class="dot"></i>' + rsI(Math.abs(Q.dif)) + '</b><small>' + (Q.dif >= 0 ? 'folga' : 'falta') + '</small></td>';
   var h = '<tr class="' + (tipo === 'loja' ? 'loja' : tipo) + '"' + (tipo !== 'rede' ? ' data-esc="' + esc(e) + '" tabindex="0"' : '') + tit + '><td class="un">' + nome + '</td>' + fat1 +
     cel(fC, pct(p(M, 'cmv')), p(M, 'cmv'), p(A, 'cmv'), false, 'g-ini') + cel(fO, pct(p(M, 'cmo')), p(M, 'cmo'), p(A, 'cmo'), false) + cel(fP, pct(p(M, 'pc')), p(M, 'pc'), p(A, 'pc'), false, 'tot') +
     cel(fE, pct(p(M, 'ent')), p(M, 'ent'), p(A, 'ent'), false, 'g-ini') + cel(fF, pct(p(M, 'fixo')), p(M, 'fixo'), p(A, 'fixo'), false) + cel(fVa, pct(p(M, 'var')), p(M, 'var'), p(A, 'var'), false) +
     cel(fM, pct(p(M, 'ebitda')), p(M, 'ebitda'), p(A, 'ebitda'), true, 'tot') +
     (S.loja ? '' : cel('cinza', pct(p(M, 'roy')), p(M, 'roy'), p(A, 'roy'), false, 'g-ini')) +
-    '<td class="sc f2-' + fR + ' tot' + (S.loja ? ' g-ini' : '') + '"><b><i class="dot"></i>' + rs(r) + '</b><small>' + pct(r / M.rb * 100) + (M.fimEst && !S.loja ? ' · est.' : '') + '</small>' + (A && ok(rA) ? '<small>' + ma + ' ' + rsC(rA) + '</small>' : '') + '</td>' + eq + '</tr>';
+    '<td class="sc f2-' + fR + ' tot' + (S.loja ? ' g-ini' : '') + '"><b><i class="dot"></i>' + rs(r) + '</b><small>' + pct(r / M.rb * 100) + (M.fimEst && !S.loja ? ' · est.' : '') + '</small>' + (A && ok(rA) ? '<small>' + ma + ' ' + rsI(rA) + '</small>' : '') + '</td>' + eq + '</tr>';
   return {html: h, mo: p(M, 'ebitda'), M: M, Q: Q, e: e};
 }
 function htmlSemaforo(e, m) {

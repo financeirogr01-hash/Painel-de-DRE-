@@ -1096,7 +1096,7 @@ function htmlDRE(e, m, M) {
 }
 
 /* ---------------------------------------------------------------- loja a loja: o semáforo */
-var ordemSem = 'pior';
+var ordemSem = 'numero';   // 15/12: por padrão, na ordem das lojas (Bigg's 01, 02, 03...)
 // semáforo das unidades (14/12): com ou sem o 13º, mês anterior e variação, e os blocos da conta separados
 function semDec(M) {
   if (!M || !(PCX.sem13sem && M.decimo > 1000 && M.m >= 0)) return M;

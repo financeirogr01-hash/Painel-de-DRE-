@@ -147,6 +147,12 @@ main{padding-bottom:40px}
 .pipa{grid-column:1/-1;display:grid;grid-template-columns:minmax(220px,280px) 1fr;gap:14px;background:#fff;border:1px solid var(--linha);border-radius:var(--r-md);padding:12px;cursor:default}
 .pipa-t{font-weight:800;font-size:13px;color:var(--roxo);margin-bottom:4px}
 .pipa-g{width:100%;height:auto}.pipa-g .pg-v{font:700 13px var(--f-mono);fill:var(--texto)}.pipa-g .pg-r{font-size:9.5px;letter-spacing:.06em;fill:var(--quieto);font-weight:700}.pipa-g .pg-gap{font:800 19px var(--f-mono)}
+.gapl{grid-column:1/-1;overflow-x:auto}.gapl-t{font-weight:700;font-size:13px;margin:2px 0 6px}
+.gapl table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.gapl th{font-size:11px;font-weight:600;color:var(--tinta-2,#666);text-align:right;padding:5px 8px;border-bottom:1px solid var(--linha);white-space:nowrap}
+.gapl td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--linha);white-space:nowrap}
+.gapl th:first-child,.gapl td:first-child{text-align:left}.gapl td.mais{color:#b3261e;font-weight:700}.gapl td.menos{color:#2e7d32;font-weight:700}
+.gapl tr.tot td{font-weight:700;border-top:2px solid var(--linha)}.gapl .bar{display:inline-block;height:8px;border-radius:4px;background:#b3261e;vertical-align:middle;margin-left:6px}
 .pipa-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pipa-l li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.4;background:var(--cartao-q);border:1px solid var(--linha);border-radius:10px;padding:8px 10px}
 .pipa-l .pl{flex:none;width:28px;height:28px;border-radius:7px;background:#E96821;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}.pipa-l .pl.a{background:#2B4899}
@@ -990,6 +996,23 @@ function pipaGraf(x) {
   s += '<text x="196" y="' + (ym - 14).toFixed(1) + '" class="pg-r">GAP</text><text x="196" y="' + (ym + 4).toFixed(1) + '" class="pg-gap" fill="' + (acima ? '#B81D22' : '#35632A') + '">' + F2.format(Math.abs(x.pp)) + '</text><text x="196" y="' + (ym + 17).toFixed(1) + '" class="pg-r">pontos ' + (acima ? 'acima' : 'abaixo') + '</text>';
   return s + '</svg>';
 }
+// 17/12: onde está o GAP, loja por loja, sempre em R$
+function gapLojas(e, m, x) {
+  var R = REGUA[x.k], L = lojasDo(e).map(function (l) { var X = met(l, m); if (!X || !ok(X[x.k]) || !X.rb) return null; var p = X[x.k] / X.rb * 100, reg = R.g / 100 * X.rb; return {n: nomeLoja(l), v: X[x.k], p: p, reg: reg, gap: X[x.k] - reg, pp: p - R.g}; }).filter(Boolean);
+  L.sort(function (a, b) { return b.gap - a.gap; }); return L;
+}
+function htmlGapLojas(e, m, M, x) {
+  if (ehLoja(e)) return '';
+  var L = gapLojas(e, m, x); if (L.length < 2) return '';
+  var pos = 0, neg = 0, tv = 0, tr = 0, mx = 1; L.forEach(function (y) { tv += y.v; tr += y.reg; if (y.gap > 0) pos += y.gap; else neg += y.gap; mx = Math.max(mx, y.gap); });
+  var h = '<div class="gapl"><div class="gapl-t">Onde está o GAP de ' + esc(x.nome) + ', loja por loja</div><table><thead><tr><th>Loja</th><th>Realizado</th><th>%</th><th>Régua ' + F1.format(x.g) + '%</th><th>GAP em R$</th><th>Pontos</th><th>Parte do GAP</th></tr></thead><tbody>';
+  L.forEach(function (y) {
+    var cl = y.gap > 0 ? 'mais' : 'menos';
+    h += '<tr><td>' + esc(y.n) + '</td><td>' + rs(y.v) + '</td><td>' + pct(y.p) + '</td><td>' + rs(y.reg) + '</td><td class="' + cl + '">' + rsS(y.gap) + '</td><td>' + (y.pp > 0 ? '+' : '') + F1.format(y.pp) + '</td><td>' + (y.gap > 0 && pos ? pct(y.gap / pos * 100) + '<span class="bar" style="width:' + (y.gap / mx * 60).toFixed(0) + 'px"></span>' : '—') + '</td></tr>';
+  });
+  h += '<tr class="tot"><td>Total</td><td>' + rs(tv) + '</td><td>' + pct(tv / M.rb * 100) + '</td><td>' + rs(tr) + '</td><td class="' + (tv - tr > 0 ? 'mais' : 'menos') + '">' + rsS(tv - tr) + '</td><td></td><td></td></tr></tbody></table>';
+  return h + '<div class="leit">' + (neg < -0.5 ? 'Lojas acima da régua somam <b>' + rs(pos) + '</b>; as abaixo compensam <b>' + rs(-neg) + '</b>. O GAP líquido é <b>' + rsS(pos + neg) + '</b>.' : 'Todas as lojas estão acima da régua: o GAP de <b>' + rs(pos) + '</b> está espalhado pela rede.') + '</div></div>';
+}
 function htmlPipa(e, m, M, x) {
   var acima = x.dif > 0, L = contasDe(e, m, PIPA_G[x.k] || []).map(function (c) { return {n: c.n, v: -c.v}; });
   var fa = m > 0 ? folhaDe(e, m - 1) : null, Mant = m > 0 ? met(e, m - 1) : null;
@@ -999,6 +1022,7 @@ function htmlPipa(e, m, M, x) {
   var causa = maiores.length ? 'As maiores contas: ' + lst(maiores.map(function (c) { return esc(c.n) + ' ' + rs(c.v); })) + '.' : 'Sem contas abertas na linha.';
   if (subiu.length) causa += ' O que mais subiu contra ' + MESES[m - 1] + ': ' + lst(subiu.map(function (c) { return esc(c.n) + ' +' + rs(c.d); })) + '.';
   if (Mant && ok(Mant[x.k])) causa += ' Em ' + MESES[m - 1] + ' a linha estava em ' + pct(Mant[x.k] / Mant.rb * 100) + '.';
+  if (!ehLoja(e) && x.dif > 0) { var GL = gapLojas(e, m, x).filter(function (y) { return y.gap > 0; }).slice(0, 3); if (GL.length) causa += ' Por loja, o GAP está mais em ' + lst(GL.map(function (y) { return esc(y.n) + ' (+' + rs(y.gap) + ')'; })) + '.'; }
   if (x.k === 'cmo' && M.decimo > 1000 && m >= 0) causa += ' Dentro do CMO está a 1ª parcela do 13º (' + rs(M.decimo) + ').';
   var prob = esc(x.nome) + ' em <b>' + pct(x.p) + '</b> (' + rs(Math.abs(x.v)) + ') com meta de <b>' + F1.format(x.g) + '%</b> (' + rs(x.g / 100 * M.rb) + '): ' + (acima ? '<b class="ruim">' + rs(x.dif) + ' acima da meta</b>.' : '<b class="bom">dentro da meta, folga de ' + rs(-x.dif) + '</b>.');
   var plano = acima ? PIPA_PLANO[x.k] : 'Manter: a linha está dentro da meta. Acompanhar para não perder a folga.';
@@ -1007,7 +1031,7 @@ function htmlPipa(e, m, M, x) {
   h += '<li><span class="pl">I</span><div><small>Identificar a causa raiz</small>' + causa + '<em>Perguntar o porquê até chegar na causa, não no sintoma.</em></div></li>';
   h += '<li><span class="pl">P</span><div><small>Plano de ação</small>' + plano + '<em>O que, quem e quando · Quem: ' + esc(x.dono) + ' · Quando: até o fechamento de ' + prox + '</em></div></li>';
   h += '<li><span class="pl a">A</span><div><small>Acompanhamento</small>Volta na próxima Nota 10, semana a semana: ' + esc(x.nome) + ' contra a meta de ' + F1.format(x.g) + '%' + (acima ? ', mostrando quanto do GAP de ' + rs(x.dif) + ' já foi fechado' : '') + '. Fechamento de ' + prox + '.</div></li>';
-  return h + '</ol></div>';
+  return h + '</ol>' + htmlGapLojas(e, m, M, x) + '</div>';
 }
 function htmlDif(e, m, M) {
   var L = difs(M), mx = 1; L.forEach(function (x) { mx = Math.max(mx, Math.abs(x.dif)); });

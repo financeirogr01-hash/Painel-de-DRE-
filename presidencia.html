@@ -150,6 +150,7 @@ main{padding-bottom:40px}
 .gapl{grid-column:1/-1;overflow-x:auto}.gapl-t{font-weight:700;font-size:13px;margin:2px 0 6px}
 .gapm{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:12px}
 .gapm-c{border:1px solid var(--linha);border-left:4px solid #b3261e;border-radius:10px;padding:8px 10px;background:var(--cartao-q,#fff);display:flex;flex-direction:column;gap:2px}
+.gapm-c{cursor:pointer;transition:box-shadow .15s}.gapm-c:hover{box-shadow:0 2px 10px rgba(0,0,0,.12)}.gapm-c.sel{outline:2px solid #b3261e;outline-offset:1px}.gapm-c .gm-c{font-size:11px;opacity:.65;margin-top:3px}
 .gapm-c.menos{border-left-color:#2e7d32}.gapm-c .gm-n{font-weight:700;font-size:13px}.gapm-c .gm-n small{font-weight:400;opacity:.7}
 .gapm-c .gm-v{font-size:18px;font-variant-numeric:tabular-nums;color:#b3261e}.gapm-c.menos .gm-v{color:#2e7d32}.gapm-c .gm-l{font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums}
 .gapl table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -1010,26 +1011,27 @@ function gapLojas(e, m, x) {
   var R = REGUA[x.k], L = lojasDo(e).map(function (l) { var X = met(l, m); if (!X || !ok(X[x.k]) || !X.rb) return null; var p = X[x.k] / X.rb * 100, reg = R.g / 100 * X.rb; return {n: nomeLoja(l), v: X[x.k], p: p, reg: reg, gap: X[x.k] - reg, pp: p - R.g}; }).filter(Boolean);
   L.sort(function (a, b) { return b.gap - a.gap; }); return L;
 }
+var GAPMK = null;   // 17/12: marca aberta nos cards do GAP (filtra a tabela loja por loja)
 function htmlGapLojas(e, m, M, x) {
   if (ehLoja(e)) return '';
-  var L = gapLojas(e, m, x); if (L.length < 2) return '';
+  var ent = (e === 'Consolidado' && GAPMK) ? 'Marca:' + GAPMK : e, Ment = met(ent, m) || M, L = gapLojas(ent, m, x); if (L.length < 1 || (ent === e && L.length < 2)) return '';
   var pos = 0, neg = 0, tv = 0, tr = 0, mx = 1; L.forEach(function (y) { tv += y.v; tr += y.reg; if (y.gap > 0) pos += y.gap; else neg += y.gap; mx = Math.max(mx, y.gap); });
   var h = '<div class="gapl">';
   if (e === 'Consolidado') {   // 17/12: cards do GAP por marca
-    var R = REGUA[x.k], MK = D.marcas.map(function (mk) { var X = met('Marca:' + mk, m); if (!X || !ok(X[x.k]) || !X.rb) return null; var reg = R.g / 100 * X.rb; return {n: NOME_MARCA[mk] || mk, nl: lojasDo('Marca:' + mk).length, v: X[x.k], p: X[x.k] / X.rb * 100, reg: reg, gap: X[x.k] - reg}; }).filter(Boolean);
+    var R = REGUA[x.k], MK = D.marcas.map(function (mk) { var X = met('Marca:' + mk, m); if (!X || !ok(X[x.k]) || !X.rb) return null; var reg = R.g / 100 * X.rb; return {mk: mk, n: NOME_MARCA[mk] || mk, nl: lojasDo('Marca:' + mk).length, v: X[x.k], p: X[x.k] / X.rb * 100, reg: reg, gap: X[x.k] - reg}; }).filter(Boolean);
     MK.sort(function (a, b) { return b.gap - a.gap; }); var gp = 0; MK.forEach(function (y) { if (y.gap > 0) gp += y.gap; });
     h += '<div class="gapl-t">GAP de ' + esc(x.nome) + ' por marca</div><div class="gapm">';
     MK.forEach(function (y) { var cl = y.gap > 0 ? 'mais' : 'menos';
-      h += '<div class="gapm-c ' + cl + '"><span class="gm-n">' + esc(y.n) + ' <small>' + y.nl + (y.nl > 1 ? ' lojas' : ' loja') + '</small></span><b class="gm-v">' + rsS(y.gap) + '</b><span class="gm-l">' + (y.p - R.g > 0 ? '+' : '') + F1.format(y.p - R.g) + ' pontos' + (y.gap > 0 && gp ? ' · ' + pct(y.gap / gp * 100) + ' do GAP' : '') + '</span><span class="gm-l">Realizado ' + rs(y.v) + ' (' + pct(y.p) + ')</span><span class="gm-l">Régua ' + F1.format(R.g) + '% = ' + rs(y.reg) + '</span></div>'; });
+      h += '<div class="gapm-c ' + cl + (GAPMK === y.mk ? ' sel' : '') + '" data-gapm="' + esc(y.mk) + '" role="button" tabindex="0" aria-pressed="' + (GAPMK === y.mk) + '" title="Clique para ver as lojas da marca"><span class="gm-n">' + esc(y.n) + ' <small>' + y.nl + (y.nl > 1 ? ' lojas' : ' loja') + '</small></span><b class="gm-v">' + rsS(y.gap) + '</b><span class="gm-l">' + (y.p - R.g > 0 ? '+' : '') + F1.format(y.p - R.g) + ' pontos' + (y.gap > 0 && gp ? ' · ' + pct(y.gap / gp * 100) + ' do GAP' : '') + '</span><span class="gm-l">Realizado ' + rs(y.v) + ' (' + pct(y.p) + ')</span><span class="gm-l">Régua ' + F1.format(R.g) + '% = ' + rs(y.reg) + '</span><span class="gm-c">' + (GAPMK === y.mk ? '▾ mostrando as lojas · clique para ver todas' : '▸ clique para ver as lojas') + '</span></div>'; });
     h += '</div>';
   }
-  h += '<div class="gapl-t">Onde está o GAP de ' + esc(x.nome) + ', loja por loja</div><table><thead><tr><th>Loja</th><th>Realizado</th><th>%</th><th>Régua ' + F1.format(x.g) + '%</th><th>GAP em R$</th><th>Pontos</th><th>Parte do GAP</th></tr></thead><tbody>';
+  h += '<div class="gapl-t">Onde está o GAP de ' + esc(x.nome) + (ent !== e ? ' na ' + esc(NOME_MARCA[GAPMK] || GAPMK) : '') + ', loja por loja</div><table><thead><tr><th>Loja</th><th>Realizado</th><th>%</th><th>Régua ' + F1.format(x.g) + '%</th><th>GAP em R$</th><th>Pontos</th><th>Parte do GAP</th></tr></thead><tbody>';
   L.forEach(function (y) {
     var cl = y.gap > 0 ? 'mais' : 'menos';
     h += '<tr><td>' + esc(y.n) + '</td><td>' + rs(y.v) + '</td><td>' + pct(y.p) + '</td><td>' + rs(y.reg) + '</td><td class="' + cl + '">' + rsS(y.gap) + '</td><td>' + (y.pp > 0 ? '+' : '') + F1.format(y.pp) + '</td><td>' + (y.gap > 0 && pos ? pct(y.gap / pos * 100) + '<span class="bar" style="width:' + (y.gap / mx * 60).toFixed(0) + 'px"></span>' : '—') + '</td></tr>';
   });
-  h += '<tr class="tot"><td>Total</td><td>' + rs(tv) + '</td><td>' + pct(tv / M.rb * 100) + '</td><td>' + rs(tr) + '</td><td class="' + (tv - tr > 0 ? 'mais' : 'menos') + '">' + rsS(tv - tr) + '</td><td></td><td></td></tr></tbody></table>';
-  return h + '<div class="leit">' + (neg < -0.5 ? 'Lojas acima da régua somam <b>' + rs(pos) + '</b>; as abaixo compensam <b>' + rs(-neg) + '</b>. O GAP líquido é <b>' + rsS(pos + neg) + '</b>.' : 'Todas as lojas estão acima da régua: o GAP de <b>' + rs(pos) + '</b> está espalhado pela rede.') + '</div></div>';
+  h += '<tr class="tot"><td>Total</td><td>' + rs(tv) + '</td><td>' + pct(tv / Ment.rb * 100) + '</td><td>' + rs(tr) + '</td><td class="' + (tv - tr > 0 ? 'mais' : 'menos') + '">' + rsS(tv - tr) + '</td><td></td><td></td></tr></tbody></table>';
+  return h + '<div class="leit">' + (neg < -0.5 ? 'Lojas acima da régua somam <b>' + rs(pos) + '</b>; as abaixo compensam <b>' + rs(-neg) + '</b>. O GAP líquido é <b>' + rsS(pos + neg) + '</b>.' : 'Todas as lojas estão acima da régua: o GAP de <b>' + rs(pos) + '</b> está espalhado ' + (ent !== e ? 'pela marca' : 'pela rede') + '.') + '</div></div>';
 }
 function htmlPipa(e, m, M, x) {
   var acima = x.dif > 0, L = contasDe(e, m, PIPA_G[x.k] || []).map(function (c) { return {n: c.n, v: -c.v}; });
@@ -2356,7 +2358,8 @@ function render(opts) {
 
 document.addEventListener('click', function (ev) {
   if (ev.target.closest('[data-whats]')) { abrirWhats(); return; }
-  var t = ev.target.closest('button, [data-pcx], [data-dif], [data-abre], [data-esc], [data-sim-abre], tr[data-esc]'); if (!t) return;
+  var t = ev.target.closest('button, [data-pcx], [data-dif], [data-abre], [data-esc], [data-sim-abre], tr[data-esc], [data-gapm]'); if (!t) return;
+  if (t.hasAttribute('data-gapm')) { var gk = t.getAttribute('data-gapm'); GAPMK = GAPMK === gk ? null : gk; render({semAnima: true, ancora: 'g-dif'}); return; }
   if (t.hasAttribute('data-modo')) { S.v = t.getAttribute('data-modo'); if (S.v === 'perguntas' && PQ.ultimo) render({ancora: 'pq-' + PQ.ultimo}); else render({topo: true}); return; }
   if (t.hasAttribute('data-pq-tema')) { PQ.tema = t.getAttribute('data-pq-tema'); render({semAnima: true, ancora: 'pq-lista'}); return; }
   if (t.hasAttribute('data-pq-so')) { PQ.so = !PQ.so; render({semAnima: true, ancora: 'pq-lista'}); return; }
@@ -2390,7 +2393,7 @@ document.addEventListener('click', function (ev) {
 document.addEventListener('keydown', function (ev) {
   if (ev.key !== 'Enter' && ev.key !== ' ') return;
   var t = ev.target; if (t.tagName === 'INPUT' || t.tagName === 'BUTTON' || t.tagName === 'SELECT') return;
-  if (t.hasAttribute('data-dif') || t.hasAttribute('data-pcx') || t.hasAttribute('data-abre') || t.hasAttribute('data-esc') || t.classList.contains('seta')) { ev.preventDefault(); t.click(); }
+  if (t.hasAttribute('data-dif') || t.hasAttribute('data-gapm') || t.hasAttribute('data-pcx') || t.hasAttribute('data-abre') || t.hasAttribute('data-esc') || t.classList.contains('seta')) { ev.preventDefault(); t.click(); }
 });
 document.addEventListener('change', function (ev) {
   var t = ev.target;

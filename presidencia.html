@@ -153,6 +153,7 @@ main{padding-bottom:40px}
 .gapl td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--linha);white-space:nowrap}
 .gapl th:first-child,.gapl td:first-child{text-align:left}.gapl td.mais{color:#b3261e;font-weight:700}.gapl td.menos{color:#2e7d32;font-weight:700}
 .gapl tr.tot td{font-weight:700;border-top:2px solid var(--linha)}.gapl .bar{display:inline-block;height:8px;border-radius:4px;background:#b3261e;vertical-align:middle;margin-left:6px}
+.fmarca{margin-top:6px}.ban .num small.fv{display:block;font-size:11px;opacity:.8;white-space:nowrap}.fmarca .fm-t span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}.fmarca small{opacity:.75;font-size:.85em}
 .pipa-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pipa-l li{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.4;background:var(--cartao-q);border:1px solid var(--linha);border-radius:10px;padding:8px 10px}
 .pipa-l .pl{flex:none;width:28px;height:28px;border-radius:7px;background:#E96821;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}.pipa-l .pl.a{background:#2B4899}
@@ -887,10 +888,14 @@ function htmlBans(e, m, M, F) {
   h += '<article class="ban c-louro"><span class="rot">Faturamento bruto</span><span class="valor">' + rsI(M.rb) + '</span>' +
     (ok(F.vsA25) ? estadoChip(F.vsA25 >= 0 ? 'verde' : fv, (F.vsA25 >= 0 ? '▲ crescendo ' : '▼ caindo ') + pctS(F.vsA25) + ' vs 2025') : estadoChip('cinza', 'sem 2025 no período')) +
     '<ul class="lista">' +
-    (ok(F.vsA25) ? '<li><span>' + q25 + ' ' + rsI(F.a25) + '</span><span class="num">' + pctS(F.vsA25) + '</span></li>' : '') +
-    (ok(F.vsAnt) ? '<li><span>Contra ' + MESES[m - 1] + ' de 2026</span><span class="num">' + pctS(F.vsAnt) + '</span></li>' : '') +
-    (F.mesmas ? '<li><span>Mesmas lojas, sem a ' + esc(F.novas.map(nomeLoja).join(', ')) + '</span><span class="num">' + pctS(F.vsMl) + '</span></li>' : '') +
-    '</ul>' + sparkSVG(serie(e, function (X) { return X.rb; }), (function () { var a = []; for (var i = 0; i <= 10; i++) a.push(ano25(lojasDo(e), [i]) || null); return a; })()) +
+    (ok(F.vsA25) ? '<li><span>' + q25 + ' ' + rsI(F.a25) + '</span><span class="num">' + pctS(F.vsA25) + '<small class="fv">' + rsI(M.rb - F.a25, true) + '</small></span></li>' : '') +
+    (ok(F.vsAnt) ? '<li><span>Contra ' + MESES[m - 1] + ' de 2026</span><span class="num">' + pctS(F.vsAnt) + (m > 0 && met(e, m - 1) ? '<small class="fv">' + rsI(M.rb - met(e, m - 1).rb, true) + '</small>' : '') + '</span></li>' : '') +
+    (F.mesmas ? '<li><span>Mesmas lojas, sem a ' + esc(F.novas.map(nomeLoja).join(', ')) + '</span><span class="num">' + pctS(F.vsMl) + '<small class="fv">' + rsI(F.difMl, true) + '</small></span></li>' : '') +
+    '</ul>' + (e === 'Consolidado' ? (function () {   // 17/12: faturamento por marca, com a variação contra 2025
+      var h2 = '<ul class="lista fmarca"><li class="fm-t"><span>Por marca</span><span class="num">vs 2025</span></li>';
+      D.marcas.forEach(function (mk) { var me = 'Marca:' + mk, X = met(me, m); if (!X || !X.rb) return; var Fm = fat(me, m);
+        h2 += '<li><span>' + esc(NOME_MARCA[mk] || mk) + ' ' + rsI(X.rb) + ' <small>(' + F1.format(X.rb / M.rb * 100) + '%)</small></span><span class="num">' + (ok(Fm.vsA25) ? pctS(Fm.vsA25) + '<small class="fv">' + rsI(X.rb - Fm.a25, true) + '</small>' : '—') + '</span></li>'; });
+      return h2 + '</ul>'; })() : '') + sparkSVG(serie(e, function (X) { return X.rb; }), (function () { var a = []; for (var i = 0; i <= 10; i++) a.push(ano25(lojasDo(e), [i]) || null); return a; })()) +
     '<span class="dono">Dono: ' + esc(D.dono.rb) + ' · linha tracejada: 2025</span></article>';
   // 2 prime cost (clicável: com ou sem a 1ª parcela do 13º; a mira de 50% de 2027 abre a conta)
   var tem13 = M.decimo > 1000 && m >= 0, sem = tem13 && PCX.sem13, pcV = M.pc - (sem ? M.decimo : 0);

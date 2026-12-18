@@ -4787,6 +4787,7 @@
   };
   var DG_NOV_RES_ZERO = {'Reserva do 13º (2%)':'zerada em novembro: a 1ª parcela do 13º paga entrou no CMO', 'Reserva de impostos (10%)':'zerada em novembro'};
   var DG_NOV_13 = {};   // 1ª parcela do 13º agora compõe o CMO (linha 13º Salário)   // 13º pago em novembro: só leitura (já coberto pela reserva de 2%)
+  var DG_IFOOD_NOV_LOJA = {'Taxa de serviço iFood': {'Biggs 07 e Açaí':-9970.62,'Biggs 04':-8552.96,'Biggs 05':-7472.82,'Biggs 01':-6907.88,'Isaías 01':-5142.28,'Biggs 12':-5054.18,'Biggs 11':-4712.82,'Biggs 13':-4058.77,'Biggs 02':-3739.92,'Isaías 02':-3445.69,'Biggs 06':-3481.34,'Biggs 03':-3429.36,'Robs':-2338.03,'Biggs 10':-2436.92,'Isaías 03':-1534.55,'Biggs 08 e 09':-916.95,'Mapoli':0}};   // nov/26: valor real por loja (DRE iFood - Novembro, aba Por unidade)
   function dgNov13(scope){ var t = 0; scopeStores(scope).forEach(function(st){ t += DG_NOV_13[st]||0; }); if(scope==='Consolidado') t += DG_NOV_13.__rede||0; return Math.round(t*100)/100; }
   var dgParcNuloC = null;
   function dgParcNulo(line){ if(!dgParcNuloC){ dgParcNuloC = {}; ['ded','ent'].forEach(function(id){ dgDef(id).c.forEach(function(c){ if(!DG_IFOOD_NOV.hasOwnProperty(c[0]) && !DG_NOV_LOJA[c[0]]) dgParcNuloC[c[0]] = 1; }); }); DG_TAON.forEach(function(l){ dgParcNuloC[l] = 1; }); } return !!dgParcNuloC[line]; }
@@ -4798,7 +4799,7 @@
   function dgLeaf(scope, line, m, semEst){
     if(line==='Retido Inter') return dgRetInter(scope, m);
     if(line==='Descontos' && !dgDescRaw){ if(DG_DESC_ZERO.indexOf(m)>=0) return 0; if(m===-1){ dgDescRaw = true; try { var da = dgLeaf(scope, line, -1, semEst); if(da===null) return null; DG_DESC_ZERO.forEach(function(mm){ if(mm<=VOXEL_ACC_FIM) da -= dgLeaf(scope, line, mm, semEst)||0; }); return Math.round(da*100)/100; } finally { dgDescRaw = false; } } }
-    if(m===DG_IFOOD_NOV_MES && DG_IFOOD_NOV.hasOwnProperty(line)){ if(scope==='Consolidado') return DG_IFOOD_NOV[line]; var fr = dgNovPeso(scope); return fr===null ? null : Math.round(DG_IFOOD_NOV[line]*fr*100)/100; }   // lojas: rateio da rede pelo faturamento bruto
+    if(m===DG_IFOOD_NOV_MES && DG_IFOOD_NOV.hasOwnProperty(line)){ if(scope==='Consolidado') return DG_IFOOD_NOV[line]; if(DG_IFOOD_NOV_LOJA[line]){ var tl = 0; scopeStores(scope).forEach(function(st){ tl += DG_IFOOD_NOV_LOJA[line][st]||0; }); return Math.round(tl*100)/100; } var fr = dgNovPeso(scope); return fr===null ? null : Math.round(DG_IFOOD_NOV[line]*fr*100)/100; }   // lojas: rateio da rede pelo faturamento bruto
     if(m===DG_NOV_MES && (DG_NOV_LOJA[line] || DG_NOV_REDE.hasOwnProperty(line))){ var tn = 0; scopeStores(scope).forEach(function(st){ tn += (DG_NOV_LOJA[line]||{})[st]||0; }); if(scope==='Consolidado') tn += DG_NOV_REDE[line]||0; return -Math.round(tn*100)/100; }
     if(m===DG_NOV_MES && line==='Retiradas de Lucro') return 0;
     if(line==='Reserva do 13º (2%)' && !dgResOn.r13) return 0;

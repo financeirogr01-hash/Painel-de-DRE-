@@ -52,6 +52,24 @@
   table.compacta td{padding:5px 5px;}
   table.compacta td:first-child{white-space:nowrap;}
   table.compacta .tag{padding:1px 5px; font-size:10px;}
+  .apres{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:22px 24px; margin-bottom:14px;}
+  .apres:fullscreen{overflow:auto; padding:32px 48px; border-radius:0;}
+  .ap-top{display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:flex-start; margin-bottom:14px;}
+  .ap-eyebrow{font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--accent);}
+  .ap-tit{font-size:24px; font-weight:800; margin:2px 0;}
+  .ap-sec{font-size:12px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-2); margin:18px 0 8px; border-bottom:1px solid var(--border); padding-bottom:4px;}
+  .ap-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+  @media (max-width:820px){ .ap-grid{grid-template-columns:1fr 1fr;} }
+  .ap-k{border:1px solid var(--border); border-left:5px solid var(--ink-muted); border-radius:10px; padding:10px 12px; background:var(--page);}
+  .ap-k.s-r{border-left-color:var(--critical);} .ap-k.s-a{border-left-color:var(--serious);} .ap-k.s-g{border-left-color:var(--good);}
+  .ap-k .l{font-size:11.5px; font-weight:700; color:var(--ink-2); text-transform:uppercase; letter-spacing:.03em;}
+  .ap-k .v{font-size:24px; font-weight:800; margin-top:4px; font-variant-numeric:tabular-nums;}
+  .ap-k .d{font-size:12px; color:var(--ink-muted); margin-top:3px;}
+  .ap-list{margin:0; padding-left:0; list-style:none; font-size:13.5px;}
+  .ap-list li{padding:5px 0; border-bottom:1px dashed var(--border);}
+  .ap-cols{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  @media (max-width:820px){ .ap-cols{grid-template-columns:1fr;} }
+  .ap-leg{font-size:12px; color:var(--ink-2);}
   .sub{display:block; font-size:11px; color:var(--ink-muted); font-weight:400;}
   .ruim{color:var(--critical); font-weight:700;} .bom{color:var(--good); font-weight:700;} .mudo{color:var(--ink-muted);}
   .tag{display:inline-block; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; white-space:nowrap;}
@@ -104,6 +122,7 @@
   function ok(x) { return typeof x === 'number' && isFinite(x); }
   function rs(x) { return ok(x) ? (x < 0 ? '−R$ ' : 'R$ ') + f0.format(Math.abs(Math.round(x))) : '—'; }
   function rsS(x) { return ok(x) ? (x > 0.5 ? '+' : '') + rs(x) : '—'; }
+  function pcS(x) { return ok(x) ? (x > 0.05 ? '+' : x < -0.05 ? '−' : '') + f1.format(Math.abs(x)) + '%' : '—'; }
   function pc(x) { return ok(x) ? f1.format(x) + '%' : '—'; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function dd(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : ''; }
@@ -179,7 +198,7 @@
     var regs = ['todas', 'Felipe', 'Maikon'].map(function (r) { return '<button type="button" data-reg="' + r + '" class="' + (S.reg === r ? 'on' : '') + '">' + (r === 'todas' ? 'Todas as carteiras' : r) + '</button>'; }).join('');
     var lj = '<option value="todas">Todas as lojas</option>' + C.lojas.filter(function (l) { return S.reg === 'todas' || l[5] === S.reg; }).map(function (l) { return '<option value="' + l[0] + '"' + (S.loja === l[0] ? ' selected' : '') + '>' + esc(nomeL(l)) + '</option>'; }).join('');
     return '<div class="filters"><label>Período<select id="fPer">' + ops + '</select></label><label>Regional<span class="seg">' + regs + '</span></label><label>Loja<select id="fLoja">' + lj + '</select></label>' +
-      '<span style="flex:1"></span><button type="button" class="btn" id="bResumo">📋 Resumo das cobranças</button><button type="button" class="btn claro" id="bCsv">⬇ Exportar CSV</button></div>';
+      '<span style="flex:1"></span><button type="button" class="btn" id="bApres" style="background:#1f4e79">🎯 ' + (S.apres ? 'Voltar ao controle' : 'KPI de apresentação') + '</button><button type="button" class="btn" id="bResumo">📋 Resumo das cobranças</button><button type="button" class="btn claro" id="bCsv">⬇ Exportar CSV</button></div>';
   }
 
   function blocoAlerta(xs, t) {
@@ -291,6 +310,64 @@
       'Compra acima desse limite aparece como <b>fora do orçamento, com autorização excepcional</b>. Esta aba não bloqueia nada no ERP: bloqueio efetivo depende de integração e autorização.</p>' + tabela + '</div>';
   }
 
+  /* ================= KPI de apresentação (reunião com Compras) ================= */
+  var SIG = { r: '🔴', a: '🟠', g: '🟢' };
+  function sCv(cv, lim) { return !ok(cv) ? 'a' : cv > lim + 2 ? 'r' : cv > lim ? 'a' : 'g'; }
+  function sDesv(d) { return d > 0.5 ? 'r' : 'g'; }
+  function sFat(p) { return !ok(p) ? 'a' : p >= 100 ? 'g' : p >= 85 ? 'a' : 'r'; }
+  function dadosApres() {
+    var p = S.per, xs = linhas(p), t = tot(xs), lim = limCv(p), o = { p: p, rot: rotPer(p), lim: lim, t: t, xs: xs, k: [], mes: null, regs: [] };
+    var apur = C.apur || {}, cm = function (ym) { var a = apur[ym], c = 0, f = 0; if (!a) return null; xs.forEach(function (x) { var y = a[x.id]; if (y) { c += y[3]; f += y[4]; } }); return f ? c / f * 100 : null; };
+    var nov = cm('2026-11'), out = cm('2026-10'), aut = xs.filter(function (x) { return x.aut > 0.5; });
+    var semana = p !== 'm', fatP = t.prev ? t.real / t.prev * 100 : null;
+    o.k.push({ s: sCv(t.cv, lim), l: 'Compras sobre vendas', v: pc(t.cv), d: 'limite ' + pc(lim) + (ok(t.cv) ? ' · ' + (t.cv > lim ? f1.format(t.cv - lim) + ' p.p. acima' : 'dentro') : '') });
+    o.k.push({ s: sDesv(t.desv), l: 'Comprado × verba', v: rs(t.comp), d: 'verba ' + rs(t.lim) + (semana ? '' : ' até ' + dd(C.ate)) + ' · desvio ' + rsS(t.desv) + ' (' + pcS(t.desvP) + ')' });
+    o.k.push({ s: t.saldo < -0.5 ? 'r' : 'g', l: semana ? 'Saldo da semana' : 'Saldo do mês', v: rsS(t.saldo), d: semana ? (t.saldo < 0 ? 'verba da semana toda consumida' : 'verba ainda disponível') : 'já descontados ' + rs(t.prog) + ' programados' });
+    if (semana) o.k.push({ s: sFat(fatP), l: 'Faturamento realizado × previsto', v: rs(t.real), d: 'previsto ' + rs(t.prev) + ' · ' + pc(fatP) + ' do previsto' });
+    else o.k.push({ s: 'a', l: 'Faturamento até ' + dd(C.ate), v: rs(t.real), d: 'expectativa do mês cheio ' + rs(t.prev) });
+    o.k.push({ s: ok(nov) ? (nov > REGUA_DEZ26 ? 'r' : 'g') : 'a', l: 'CMV real nov/26 (estoque validado)', v: pc(nov), d: 'meta ' + pc(REGUA_DEZ26) + (ok(out) ? ' · out/26 ' + pc(out) : '') + ' · dez após a contagem' });
+    o.k.push({ s: t.aut > 0.5 ? 'a' : 'g', l: 'Esperando autorização', v: rs(t.aut), d: aut.length ? aut.map(function (x) { return x.l[1] + ' ' + rs(x.aut); }).join(' · ') : 'nada pendente' });
+    o.k.push({ s: t.crit ? 'r' : t.aten ? 'a' : 'g', l: 'Lojas fora dos limites', v: (t.crit + t.aten) + ' de ' + t.n, d: t.crit + ' 🔴 críticas · ' + t.aten + ' 🟠 atenção · ' + (t.n - t.crit - t.aten - xs.filter(function (x) { return x.st === 'pend'; }).length) + ' 🟢 dentro' });
+    if (S.loja === 'todas') ['Felipe', 'Maikon'].forEach(function (rg) {
+      if (S.reg !== 'todas' && S.reg !== rg) return;
+      var g = C.lojas.filter(function (l) { return l[5] === rg; }).map(function (l) { return linha(l, p); }), tg = tot(g);
+      o.regs.push({ r: rg, s: tg.crit && tg.desv > 0.5 ? 'r' : (tg.crit || tg.desv > 0.5 ? 'a' : 'g'), t: tg, crit: g.filter(function (x) { return x.st === 'crit'; }).map(function (x) { return x.l[1]; }), ok: g.filter(function (x) { return x.st === 'ok'; }).map(function (x) { return x.l[1]; }) });
+    });
+    if (semana) { var xm = linhas('m'), tm = tot(xm); o.mes = { t: tm, s: sCv(tm.cv, limCv('m')), crit: xm.filter(function (x) { return x.st === 'crit'; }).map(function (x) { return x.l[1]; }) }; }
+    return o;
+  }
+  function lojaTxt(x) { return nomeL(x.l) + ' (' + x.reg + '): ' + pc(x.cv) + ' sobre vendas' + (x.foraV ? ' | ' + rsS(x.desv) + ' acima da verba' : ''); }
+  function blocoApres() {
+    var o = dadosApres(), t = o.t, cr = o.xs.filter(function (x) { return x.st === 'crit'; }), av = o.xs.filter(function (x) { return x.st === 'aten' && x.foraV; }), ac = o.xs.filter(function (x) { return x.st === 'aten' && !x.foraV; }), ok_ = o.xs.filter(function (x) { return x.st === 'ok'; });
+    var h = '<div class="apres" id="apres"><div class="ap-top"><div><div class="ap-eyebrow">Grupo Ragga · CMV | Controle Financeiro · reunião com Compras</div><div class="ap-tit">KPI de compras · ' + esc(o.rot) + '</div><div class="ap-leg">' + (S.reg === 'todas' ? 'Rede, ' + t.n + ' lojas' : 'Carteira ' + esc(S.reg) + ', ' + t.n + ' lojas') + ' · régua ' + pc(o.lim) + ' · BI Teknisa lido em ' + esc(C.lido) + '</div></div>' +
+      '<div style="display:flex; gap:8px"><button type="button" class="btn claro" id="bTela">⛶ Tela cheia</button><button type="button" class="btn" id="bCopApres">📋 Copiar texto</button></div></div>';
+    h += '<div class="ap-sec">Indicadores</div><div class="ap-grid">' + o.k.map(function (k) { return '<div class="ap-k s-' + k.s + '"><div class="l">' + SIG[k.s] + ' ' + esc(k.l) + '</div><div class="v">' + k.v + '</div><div class="d">' + esc(k.d) + '</div></div>'; }).join('') + '</div>';
+    h += '<div class="ap-cols"><div><div class="ap-sec">🔴 Cobrança imediata, por impacto</div>' + (cr.length ? '<ol class="ap-list" style="list-style:decimal; padding-left:20px">' + cr.map(function (x) { return '<li><b>' + esc(nomeL(x.l)) + '</b> <span class="mudo">(' + esc(x.reg) + ')</span><br><span class="ruim">' + pc(x.cv) + '</span> sobre vendas · <b class="ruim">' + rsS(x.desv) + '</b> acima da verba' + (x.aut > 0.5 ? ' · ' + rs(x.aut) + ' esperando autorização' : '') + '</li>'; }).join('') + '</ol><p class="nota">➡️ Novas compras dessas lojas só com autorização excepcional do financeiro.</p>' : '<p class="mudo">Nenhuma loja crítica.</p>') + '</div>';
+    h += '<div><div class="ap-sec">🟠 Atenção · 🟢 Dentro do orçamento</div><ul class="ap-list">' +
+      (av.length ? '<li><b>Acima da verba, abaixo de ' + pc(o.lim) + ':</b> ' + av.map(function (x) { return esc(x.l[1]) + ' ' + rsS(x.desv) + ' (' + pc(x.cv) + ')'; }).join(' · ') + '</li>' : '') +
+      (ac.length ? '<li><b>Dentro da verba, acima de ' + pc(o.lim) + ':</b> ' + ac.sort(function (a, b) { return b.cv - a.cv; }).map(function (x) { return esc(x.l[1]) + ' ' + pc(x.cv); }).join(' · ') + '</li>' : '') +
+      '<li>🟢 <b>Dentro:</b> ' + (ok_.length ? ok_.sort(function (a, b) { return a.cv - b.cv; }).map(function (x) { return esc(x.l[1]) + ' ' + pc(x.cv); }).join(' · ') : 'nenhuma') + '</li></ul></div></div>';
+    if (o.regs.length) h += '<div class="ap-sec">Por regional</div><div class="ap-grid">' + o.regs.map(function (g) { return '<div class="ap-k s-' + g.s + '"><div class="l">' + SIG[g.s] + ' ' + g.r + ' · ' + g.t.n + ' lojas</div><div class="v">' + pc(g.t.cv) + '</div><div class="d">desvio ' + rsS(g.t.desv) + ' · ' + g.t.crit + ' 🔴 ' + (g.crit.length ? '(' + esc(g.crit.join(', ')) + ')' : '') + ' · ' + g.t.aten + ' 🟠 · ' + g.ok.length + ' 🟢</div></div>'; }).join('') + '</div>';
+    if (o.mes) { var m = o.mes; h += '<div class="ap-sec">Dezembro até ' + dd(C.ate) + '</div><div class="ap-grid"><div class="ap-k s-' + m.s + '"><div class="l">' + SIG[m.s] + ' Compras sobre vendas</div><div class="v">' + pc(m.t.cv) + '</div><div class="d">limite ' + pc(limCv('m')) + '</div></div><div class="ap-k s-' + sDesv(m.t.desv) + '"><div class="l">' + SIG[sDesv(m.t.desv)] + ' Comprado × verba até ' + dd(C.ate) + '</div><div class="v">' + rs(m.t.comp) + '</div><div class="d">verba ' + rs(m.t.lim) + ' · ' + rsS(m.t.desv) + ' (' + pcS(m.t.desvP) + ')</div></div><div class="ap-k s-' + (m.crit.length ? 'r' : 'g') + '"><div class="l">' + SIG[m.crit.length ? 'r' : 'g'] + ' Críticas no acumulado</div><div class="v">' + m.crit.length + '</div><div class="d">' + esc(m.crit.join(', ') || 'nenhuma') + ' · saldo do mês ' + rsS(m.t.saldo) + '</div></div></div>'; }
+    h += '<div class="ap-sec">Encaminhamentos</div><ol class="ap-list" style="list-style:decimal; padding-left:20px"><li>Regionais justificam os desvios das lojas críticas, com responsável e prazo de regularização.</li><li>Financeiro decide as compras esperando autorização' + (t.aut > 0.5 ? ' (' + rs(t.aut) + ')' : '') + '.</li><li>Compras das lojas críticas condicionadas à liberação do financeiro.</li><li>Sem bloqueio no ERP: é recomendação do financeiro.</li></ol>';
+    h += '<p class="nota"><b>Leitura:</b> compras sobre vendas não é CMV; o CMV real só sai com o estoque contado. No total da rede o desvio se compensa entre lojas: as críticas somam ' + rsS(cmvSoma(cr)) + ' acima da verba. 🔴 acima do limite (compras/vendas mais de 2 p.p. acima) · 🟠 até 2 p.p. acima ou um limite rompido · 🟢 dentro.</p></div>';
+    return h;
+  }
+  function cmvSoma(xs) { var s = 0; xs.forEach(function (x) { if (x.desv > 0) s += x.desv; }); return s; }
+  function textoApres() {
+    var o = dadosApres(), t = o.t, R = [], cr = o.xs.filter(function (x) { return x.st === 'crit'; }), av = o.xs.filter(function (x) { return x.st === 'aten' && x.foraV; }), ac = o.xs.filter(function (x) { return x.st === 'aten' && !x.foraV; }), okk = o.xs.filter(function (x) { return x.st === 'ok'; });
+    R.push('💰 CMV | CONTROLE FINANCEIRO — KPI DE COMPRAS'); R.push(o.rot + ' · régua ' + pc(o.lim) + (S.reg === 'todas' ? '' : ' · carteira ' + S.reg)); R.push('');
+    R.push('📊 INDICADORES (' + t.n + ' lojas)'); o.k.forEach(function (k) { R.push(SIG[k.s] + ' ' + k.l + ': ' + k.v); R.push('↳ ' + k.d); }); R.push('');
+    if (cr.length) { R.push('🔴 COBRANÇA IMEDIATA (por impacto)'); cr.forEach(function (x, i) { R.push((i + 1) + '. ' + lojaTxt(x) + (x.aut > 0.5 ? ' | ' + rs(x.aut) + ' esperando autorização' : '')); }); R.push('➡️ Novas compras só com autorização excepcional do financeiro.'); R.push(''); }
+    if (av.length || ac.length) { R.push('🟠 ATENÇÃO'); if (av.length) R.push('Acima da verba, abaixo de ' + pc(o.lim) + ': ' + av.map(function (x) { return x.l[1] + ' ' + rsS(x.desv) + ' (' + pc(x.cv) + ')'; }).join(' · ')); if (ac.length) R.push('Dentro da verba, acima de ' + pc(o.lim) + ': ' + ac.sort(function (a, b) { return b.cv - a.cv; }).map(function (x) { return x.l[1] + ' ' + pc(x.cv); }).join(' · ')); R.push(''); }
+    R.push('🟢 DENTRO DO ORÇAMENTO: ' + (okk.length ? okk.map(function (x) { return x.l[1] + ' ' + pc(x.cv); }).join(' · ') : 'nenhuma')); R.push('');
+    if (o.regs.length) { R.push('👥 POR REGIONAL'); o.regs.forEach(function (g) { R.push(SIG[g.s] + ' ' + g.r + ' (' + g.t.n + ' lojas): ' + pc(g.t.cv) + ' sobre vendas | desvio ' + rsS(g.t.desv) + ' | ' + g.t.crit + (g.t.crit === 1 ? ' crítica' : ' críticas') + (g.crit.length ? ' (' + g.crit.join(', ') + ')' : '') + ', ' + g.t.aten + ' atenção, ' + g.ok.length + ' dentro'); }); R.push(''); }
+    if (o.mes) { var m = o.mes; R.push('📅 DEZEMBRO ATÉ ' + dd(C.ate)); R.push(SIG[m.s] + ' Compras sobre vendas: ' + pc(m.t.cv) + ' (limite ' + pc(limCv('m')) + ')'); R.push(SIG[sDesv(m.t.desv)] + ' Comprado ' + rs(m.t.comp) + ' × verba ' + rs(m.t.lim) + ' até ' + dd(C.ate) + ' → ' + rsS(m.t.desv) + ' (' + pcS(m.t.desvP) + ')'); R.push((m.crit.length ? '🔴 ' : '🟢 ') + m.crit.length + ' críticas no acumulado' + (m.crit.length ? ': ' + m.crit.join(', ') : '')); R.push(''); }
+    R.push('✅ ENCAMINHAMENTOS'); R.push('1. Regionais justificam os desvios das críticas, com responsável e prazo.'); R.push('2. Financeiro decide as compras esperando autorização' + (t.aut > 0.5 ? ' (' + rs(t.aut) + ')' : '') + '.'); R.push('3. Compras das críticas condicionadas à liberação do financeiro.'); R.push('4. Sem bloqueio no ERP: recomendação do financeiro.'); R.push('');
+    R.push('Fonte: BI Teknisa ao vivo, lido em ' + C.lido + '. Compras sobre vendas não é CMV.');
+    return R.join('\n');
+  }
+
   /* ================= exportação ================= */
   function textoResumo() {
     var xs = linhas(S.per), t = tot(xs), R = [];
@@ -327,7 +404,7 @@
     if (!C) return;
     var xs = linhas(S.per), t = tot(xs);
     app.innerHTML = '<div class="section-head"><h2>CMV | Controle Financeiro</h2><span class="section-sub">Controle orçamentário de compras, cobrança dos gerentes regionais e liberação pelo financeiro. BI Teknisa ao vivo, lido em ' + esc(C.lido) + ' · dados até ' + dd(C.ate) + '.</span></div>' +
-      blocoFiltros() + blocoAlerta(xs, t) + blocoKpis(xs, t) + blocoTabela(xs, t) + blocoCobranca(xs) + blocoRegional(S.per) + blocoD1() + blocoGovernanca();
+      blocoFiltros() + (S.apres ? blocoApres() : blocoAlerta(xs, t) + blocoKpis(xs, t) + blocoTabela(xs, t) + blocoCobranca(xs) + blocoRegional(S.per) + blocoD1() + blocoGovernanca());
     liga();
   }
   function liga() {
@@ -337,6 +414,9 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-reg]'), function (b) { b.onclick = function () { S.reg = b.getAttribute('data-reg'); S.loja = 'todas'; render(); }; });
     q('bResumo').onclick = function () { q('dlgT').textContent = 'Resumo das cobranças · ' + rotPer(S.per); q('dlgP').textContent = textoResumo(); q('dlg').showModal(); };
     q('bCsv').onclick = csv;
+    q('bApres').onclick = function () { S.apres = !S.apres; render(); };
+    if (q('bTela')) q('bTela').onclick = function () { var el = q('apres'); if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); };
+    if (q('bCopApres')) q('bCopApres').onclick = function () { q('dlgT').textContent = 'KPI de compras · ' + rotPer(S.per); q('dlgP').textContent = textoApres(); q('dlg').showModal(); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-trat]'), function (f) {
       var id = f.getAttribute('data-trat');
       Array.prototype.forEach.call(f.querySelectorAll('[data-k]'), function (el) {

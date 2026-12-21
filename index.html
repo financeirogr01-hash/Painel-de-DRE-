@@ -1252,6 +1252,7 @@
       <a href="#setor">Setor</a>
       <a href="https://vendasmesames.vercel.app/" target="_blank" rel="noopener" title="Abre o painel de faturamento 2025 x 2026 em outra aba">Faturamento 2025 e 2026 ↗</a>
       <a href="https://teknisa-bi-ragga-kqqyqisx.netlify.app/#v=cmv&amp;loja=todas&amp;periodo=virada&amp;canal=tudo" target="_blank" rel="noopener" title="Abre o BI Teknisa (CMV) em outra aba">BI Teknisa · CMV ↗</a>
+      <a href="#cmvfin">CMV | Controle Financeiro</a>
     </nav>
     <button type="button" class="rg-btn" id="rgOpen" title="Gerar o resumo gerencial do mês selecionado">📊 Resumo gerencial</button>
     <button type="button" class="rg-btn" id="rdOpen" title="Gerar o resumo diretoria, objetivo por loja, do mês selecionado" style="background:#1f4e79;">🏪 Resumo diretoria</button>
@@ -1621,6 +1622,20 @@
     setInterval(function(){
       var on = !!(sec && sec.offsetParent!==null);
       if(on && !vis){ fr.src = 'presidencia.html?r='+Date.now()+(location.hash.indexOf('#presidencia')===0 ? '' : ''); }   // recarrega a cada abertura: números sempre atuais
+      vis = on;
+      if(on){ try { var d = fr.contentDocument; if(d && d.body){ var h = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight); if(h && Math.abs(fr.offsetHeight - h) > 4) fr.style.height = h+'px'; } } catch(e){} }
+    }, 400);
+  })();
+  </script>
+  <section id="cmvfin">
+    <iframe id="cmvfinFrame" title="CMV | Controle Financeiro" style="width:100%; min-height:900px; border:0; display:block; background:transparent;" loading="lazy"></iframe>
+  </section>
+  <script>
+  (function(){
+    var fr = document.getElementById('cmvfinFrame'), sec = document.getElementById('cmvfin'), vis = false;
+    setInterval(function(){
+      var on = !!(sec && sec.offsetParent!==null);
+      if(on && !vis){ fr.src = 'cmvfin.html?r='+Date.now(); }   // recarrega a cada abertura: BI lido ao vivo
       vis = on;
       if(on){ try { var d = fr.contentDocument; if(d && d.body){ var h = Math.max(d.body.scrollHeight, d.documentElement.scrollHeight); if(h && Math.abs(fr.offsetHeight - h) > 4) fr.style.height = h+'px'; } } catch(e){} }
     }, 400);

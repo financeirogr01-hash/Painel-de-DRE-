@@ -47,6 +47,11 @@
   td{padding:7px 8px; border-bottom:1px solid var(--border); vertical-align:top;}
   th.num,td.num{text-align:right; white-space:nowrap;}
   tfoot td{font-weight:800; background:var(--surface-2);}
+  table.compacta{font-size:12px; table-layout:auto;}
+  table.compacta th{white-space:normal; padding:6px 5px; vertical-align:bottom; font-size:10px; line-height:1.2;}
+  table.compacta td{padding:5px 5px;}
+  table.compacta td:first-child{white-space:nowrap;}
+  table.compacta .tag{padding:1px 5px; font-size:10px;}
   .sub{display:block; font-size:11px; color:var(--ink-muted); font-weight:400;}
   .ruim{color:var(--critical); font-weight:700;} .bom{color:var(--good); font-weight:700;} .mudo{color:var(--ink-muted);}
   .tag{display:inline-block; font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; white-space:nowrap;}
@@ -159,10 +164,10 @@
   var TAG = { crit: ['t-crit', '🔴 Crítico'], aten: ['t-aten', '🟠 Atenção'], ok: ['t-ok', '🟢 Dentro do orçamento'], pend: ['t-pend', '⚪ Pendente'] };
   function tag(st) { return '<span class="tag ' + TAG[st][0] + '">' + TAG[st][1] + '</span>'; }
   function recomenda(x) {
-    if (x.st === 'crit') return '<b class="ruim">Recomendar bloqueio</b><span class="sub">nova compra só com autorização excepcional do financeiro</span>';
-    if (x.st === 'aten') return '<b>Liberar com aprovação</b><span class="sub">' + (x.foraV ? 'passou da verba' : 'passou de ' + pc(x.limCv) + ' sobre a venda') + '</span>';
-    if (x.st === 'ok') return '<b class="bom">Liberado</b><span class="sub">' + (x.saldo > 0 ? 'até ' + rs(x.saldo) : 'sem saldo') + '</span>';
-    return '<span class="mudo">' + (x.fut ? 'semana a vir: só verba e lançado' : 'aguardando dados') + '</span>';
+    if (x.st === 'crit') return '<b class="ruim">Bloquear</b><span class="sub">só com autorização</span>';
+    if (x.st === 'aten') return '<b>Com aprovação</b><span class="sub">' + (x.foraV ? 'passou da verba' : 'passou de ' + pc(x.limCv)) + '</span>';
+    if (x.st === 'ok') return '<b class="bom">Liberado</b>';
+    return '<span class="mudo">' + (x.fut ? 'semana a vir' : 'sem dados') + '</span>';
   }
 
   /* ================= blocos ================= */
@@ -202,17 +207,17 @@
   }
 
   function blocoTabela(xs, t) {
-    var cab = '<tr><th>Loja</th><th>Regional</th><th class="num">Expectativa de faturamento</th><th class="num">Faturamento realizado</th><th class="num">Verba de compras</th><th class="num">Compras realizadas</th><th class="num">Compras programadas</th><th class="num">Compras s/ vendas</th><th class="num">Desvio orçamentário</th><th class="num">Saldo p/ novas compras</th><th>Status / liberação</th></tr>';
+    var cab = '<tr><th>Loja</th><th class="num">Fat. previsto</th><th class="num">Fat. realizado</th><th class="num">Verba</th><th class="num">Comprado</th><th class="num">Programado</th><th class="num">Compra/ venda</th><th class="num">Desvio</th><th class="num">Saldo</th><th>Liberação</th></tr>';
     var lin = xs.map(function (x) {
       if (!x.l || x.verba == null) return '';
-      return '<tr><td><b>' + esc(nomeL(x.l)) + '</b><span class="sub">' + tag(x.st) + '</span></td><td>' + esc(x.reg) + '</td><td class="num">' + rs(x.prev) + '</td><td class="num">' + (x.fut ? '<span class="mudo">—</span>' : rs(x.real)) + '</td>' +
+      return '<tr><td><b>' + esc(x.l[1]) + '</b> <span class="tag ' + TAG[x.st][0] + '">' + TAG[x.st][1].slice(0, 2) + '</span><span class="sub">' + esc(x.l[2] ? x.l[2] + ' · ' : '') + esc(x.reg) + '</span></td><td class="num">' + rs(x.prev) + '</td><td class="num">' + (x.fut ? '<span class="mudo">—</span>' : rs(x.real)) + '</td>' +
         '<td class="num">' + rs(x.verba) + (S.per === 'm' ? '<span class="sub">' + rs(x.verbaRef) + ' até ' + dd(C.ate) + '</span>' : '') + '</td><td class="num">' + (x.fut ? '<span class="mudo">—</span>' : rs(x.comp)) + '</td>' +
-        '<td class="num">' + (x.prog > 0.5 ? rs(x.prog) : '<span class="mudo">—</span>') + (x.aut > 0.5 ? '<span class="sub ruim">' + rs(x.aut) + ' esperando decisão</span>' : '') + '</td>' +
+        '<td class="num">' + (x.prog > 0.5 ? rs(x.prog) : '<span class="mudo">—</span>') + (x.aut > 0.5 ? '<span class="sub ruim">' + rs(x.aut) + ' a decidir</span>' : '') + '</td>' +
         '<td class="num ' + (x.foraC ? 'ruim' : '') + '">' + pc(x.cv) + '</td><td class="num ' + (x.desv > 0.5 ? 'ruim' : '') + '">' + rsS(x.desv) + '<span class="sub">' + pc(x.desvP) + '</span></td>' +
         '<td class="num ' + (x.saldo < 0 ? 'ruim' : '') + '">' + rsS(x.saldo) + '</td><td>' + recomenda(x) + '</td></tr>';
     }).join('');
-    var rod = '<tr><td>Total (' + t.n + ' lojas)</td><td></td><td class="num">' + rs(t.prev) + '</td><td class="num">' + rs(t.real) + '</td><td class="num">' + rs(t.verba) + '</td><td class="num">' + rs(t.comp) + '</td><td class="num">' + rs(t.prog) + '</td><td class="num">' + pc(t.cv) + '</td><td class="num">' + rsS(t.desv) + '</td><td class="num">' + rsS(t.saldo) + '</td><td>' + t.crit + ' 🔴 · ' + t.aten + ' 🟠</td></tr>';
-    return '<div class="card"><h3>Controle por loja · ' + esc(rotPer(S.per)) + '</h3><div class="table-scroll"><table><thead>' + cab + '</thead><tbody>' + lin + '</tbody><tfoot>' + rod + '</tfoot></table></div>' +
+    var rod = '<tr><td>Total (' + t.n + ' lojas)<span class="sub">' + t.crit + ' 🔴 · ' + t.aten + ' 🟠</span></td><td class="num">' + rs(t.prev) + '</td><td class="num">' + rs(t.real) + '</td><td class="num">' + rs(t.verba) + '</td><td class="num">' + rs(t.comp) + '</td><td class="num">' + rs(t.prog) + '</td><td class="num">' + pc(t.cv) + '</td><td class="num">' + rsS(t.desv) + '</td><td class="num">' + rsS(t.saldo) + '</td><td></td></tr>';
+    return '<div class="card"><h3>Controle por loja · ' + esc(rotPer(S.per)) + '</h3><div class="table-scroll"><table class="compacta"><thead>' + cab + '</thead><tbody>' + lin + '</tbody><tfoot>' + rod + '</tfoot></table></div>' +
       '<p class="nota"><b>Desvio</b> = compras − limite orçamentário (' + f0.format(PAR.limVerba) + '% da verba' + (S.per === 'm' ? ' até ' + dd(C.ate) : ' da semana') + '). <b>Compras sobre vendas</b> é o que a loja comprou sobre o que vendeu no período: <b>não é CMV</b>, que só sai com o estoque contado. ' +
       '<b>Status</b>: recomendação do financeiro; nenhum bloqueio é aplicado no ERP sem integração e autorização. Ordem: prioridade de intervenção e depois o impacto em reais.</p></div>';
   }

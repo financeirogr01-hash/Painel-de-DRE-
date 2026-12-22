@@ -115,7 +115,7 @@
   .cs-gr{padding:12px 0; border-top:1px solid var(--border);} .cs-gr:first-of-type{border-top:0; padding-top:0;} .cs-cab{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;} .cs-nm{font-size:16px;}
   .cs-m{display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:10px; font-size:13px;} .cs-m span{display:block; font-size:11.5px; color:var(--ink-2);}
   .cs-ch{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; font-size:12px;} .cs-ch span{padding:3px 9px; border-radius:999px; background:var(--accent-wash);} .cs-ch span.x{background:color-mix(in srgb,var(--serious) 20%,transparent);}
-  .cs-3{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;} .cs-c{border:1px solid var(--border); border-radius:10px; padding:12px; font-size:13px;} .cs-c.bom3{background:var(--accent-wash);}
+  .cs-3{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;} .cs-c{border:1px solid var(--border); border-radius:10px; padding:12px; font-size:13px;} button.cs-c{font:inherit; font-size:13px; color:var(--ink); text-align:left; background:var(--surface); cursor:pointer; display:flex; gap:14px; align-items:center;} button.cs-c:hover{border-color:var(--accent);} button.cs-c.on{border:2px solid var(--accent); padding:11px; background:var(--accent-wash);} .cs-c .seta{display:block; margin:4px 0 0;}
   @media (max-width:820px){ .cs-2,.cs-a,.cs-3{grid-template-columns:1fr;} }
   dialog{border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--ink); max-width:760px; width:92vw;}
   dialog pre{white-space:pre-wrap; font-size:12.5px; max-height:60vh; overflow:auto; background:var(--surface-2); padding:10px; border-radius:8px;}
@@ -273,7 +273,7 @@
   function rotSem(i) { var w = C.pz[i]; return dd(w[0]) + ' a ' + dd(w[1]); }
   function usoTd(u) { return '<td class="num ' + (u > 1 ? 'ruim' : '') + '">' + (ok(u) ? pc(u * 100) : '—') + '</td>'; }
   function cvTd(c, v, lim) { var x = v ? c / v * 100 : null; return '<td class="num ' + (x > lim ? 'ruim' : '') + '">' + pc(x) + '</td>'; }
-  function blocoSemanas() {
+  function blocoSemanas(parte) {
     var ls = lojasF(), lim = REGUA_DEZ26, iS = S.semB == null ? (S.per !== 'm' ? +S.per.slice(1) : 0) : S.semB, w = C.pz[iS], fut = w[2], nd = Math.round((new Date(w[1]) - new Date(w[0])) / 864e5) + 1;
     var hoje = C.pz.filter(function (p) { return p[2]; })[0];
     var res = C.pz.map(function (p, i) { var t = semTot(ls, i), f = p[2];
@@ -281,8 +281,9 @@
         '<td class="num ' + (t.verba - t.comp < 0 ? 'ruim' : '') + '">' + rsS(t.verba - t.comp) + (f ? '<span class="sub">cabe ainda</span>' : '') + '</td><td class="num">' + (f ? '<span class="mudo">—</span>' : rs(t.venda)) + '</td><td class="num">' + rs(t.vesp) + '</td>' + (f ? '<td class="num mudo">—</td>' : cvTd(t.comp, t.venda, lim)) + '</tr>'; }).join('');
     var tm = tot(ls.map(function (l) { return linha(l, 'm'); })), vespM = 0; C.pz.forEach(function (p, i) { vespM += semTot(ls, i).vesp; });
     var rodR = '<tr><td>Dezembro</td><td class="num">' + rs(tm.verba) + '</td><td class="num">' + rs(tm.comp) + '<span class="sub">até ' + dd(C.ate) + '</span></td>' + usoTd(tm.verba ? tm.comp / tm.verba : null) + '<td class="num">' + rsS(tm.verba - tm.comp) + '</td><td class="num">' + rs(tm.real) + '</td><td class="num">' + rs(vespM) + '</td>' + cvTd(tm.comp, tm.real, lim) + '</tr>';
-    var h = '<div class="card"><h3>Dezembro semana a semana <span class="mudo" style="font-weight:600; font-size:12px">em reais · ' + (S.reg === 'todas' ? 'todas as carteiras' : 'carteira ' + esc(S.reg)) + (S.loja !== 'todas' ? ' · ' + esc(nomeL(ls[0])) : '') + '</span></h3><div class="table-scroll"><table class="compacta"><thead><tr><th>Semana</th><th class="num">Verba</th><th class="num">Comprado</th><th class="num">Usou da verba</th><th class="num">Sobra</th><th class="num">Venda</th><th class="num">Venda esperada</th><th class="num">Compra/ venda</th></tr></thead><tbody>' + res + '</tbody><tfoot>' + rodR + '</tfoot></table></div>';
-    h += '<h3 style="margin-top:16px">Loja a loja na semana de ' + rotSem(iS) + '</h3><div class="pills">' + C.pz.map(function (p, i) { return '<button type="button" data-semb="' + i + '" class="' + (i === iS ? 'on' : '') + '">' + rotSem(i) + '</button>'; }).join('') + '</div>';
+    var h = '<div class="cs-box" id="semMes" style="margin-bottom:14px"><h3>Dezembro semana a semana <span class="mudo" style="font-weight:600; font-size:12px">em reais · ' + (S.reg === 'todas' ? 'todas as carteiras' : 'carteira ' + esc(S.reg)) + (S.loja !== 'todas' ? ' · ' + esc(nomeL(ls[0])) : '') + '</span></h3><div class="table-scroll"><table class="compacta"><thead><tr><th>Semana</th><th class="num">Verba</th><th class="num">Comprado</th><th class="num">Usou da verba</th><th class="num">Sobra</th><th class="num">Venda</th><th class="num">Venda esperada</th><th class="num">Compra/ venda</th></tr></thead><tbody>' + res + '</tbody><tfoot>' + rodR + '</tfoot></table></div>';
+    if (parte === 'mes') return h + '</div>';
+    h = '<div class="card"><h3>Loja a loja na semana de ' + rotSem(iS) + '</h3><div class="pills">' + C.pz.map(function (p, i) { return '<button type="button" data-semb="' + i + '" class="' + (i === iS ? 'on' : '') + '">' + rotSem(i) + '</button>'; }).join('') + '</div>';
     var ped = function (t) { return t.ped > 0.5 ? rs(t.ped) + (t.nped ? '<span class="sub">' + t.nped + (t.nped === 1 ? ' pedido' : ' pedidos') + '</span>' : '') : '<span class="mudo">—</span>'; };
     var ordem = ls.slice().sort(function (a, b) { var x = linha(a, 's' + iS), y = linha(b, 's' + iS); return fut ? 0 : (ORD[x.st] - ORD[y.st] || y.imp - x.imp); });
     var cab, lin, rod, tt = semTot(ls, iS);
@@ -313,6 +314,7 @@
     z.sobra = z.meta - z.comp; z.cabe = Math.max(0, z.sobra);
     z.esta = Math.min(z.cabe, Math.max(0, n(x.esta && x.esta.cabe))); z.prox = Math.min(z.cabe - z.esta, Math.max(0, n(x.proxima && x.proxima.cabe)));
     z.passo = z.verba > 0 ? n(x.comprado) / (z.verba / dias * hj) * z.verba : null;   // compra do mês se seguir no passo de hoje
+    z.paga = Math.max(z.meta, z.comp);   // comprar só o que a venda paga: quem já passou fica no que comprou
     z.st = z.sobra < 0.5 ? 'crit' : (ok(z.passo) && z.passo > z.meta + 0.5 ? 'aten' : 'ok');
     return z;
   }
@@ -323,7 +325,7 @@
       .sort(function (a, b) { return ORD[a.st] - ORD[b.st] || a.cabe / (a.proj || 1) - b.cabe / (b.proj || 1); });
   }
   function ritmoTot(zs) {
-    var t = {}; ['venda', 'proj', 'prevista', 'verba', 'meta', 'extra', 'comp', 'cabe', 'esta', 'prox', 'passo'].forEach(function (k) { t[k] = soma(zs, k); });
+    var t = {}; ['venda', 'proj', 'prevista', 'verba', 'meta', 'extra', 'comp', 'cabe', 'esta', 'prox', 'passo', 'paga'].forEach(function (k) { t[k] = soma(zs, k); });
     t.n = zs.length; t.passou = zs.filter(function (z) { return z.st === 'crit'; }); t.estouro = 0; t.passou.forEach(function (z) { t.estouro -= z.sobra; });
     t.pct = zs.length ? zs[0].pct : null; t.exced = t.verba - t.meta; return t;
   }
@@ -381,16 +383,18 @@
   /* ================= indicadores consolidados: semana escolhida ou fechamento do mês pelo ritmo ================= */
   function mil(x) { return !ok(x) ? '—' : Math.abs(x) >= 999500 ? (x < 0 ? '−' : '') + 'R$ ' + new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(x) / 1e6) + ' mi' : Math.abs(x) >= 1000 ? (x < 0 ? '−' : '') + 'R$ ' + f0.format(Math.abs(x) / 1000) + ' mil' : rs(x); }
   function novFech(ids) { var a = C.apur && C.apur['2026-11'], c = 0, f = 0; if (a) ids.forEach(function (i) { if (a[i]) { c += a[i][3]; f += a[i][4]; } }); return f ? c / f * 100 : null; }
-  function barra(v, lim, max) { return '<div class="cs-bar"><i class="' + (v > lim ? 'x' : '') + '" style="width:' + Math.max(0, Math.min(100, (v || 0) / max * 100)).toFixed(1) + '%"></i><u style="left:' + (lim / max * 100).toFixed(1) + '%"></u></div>'; }
+  function barra(v, lim, max) { return '<div class="cs-bar"><i class="' + (v > lim + 0.05 ? 'x' : '') + '" style="width:' + Math.max(0, Math.min(100, (v || 0) / max * 100)).toFixed(1) + '%"></i><u style="left:' + (lim / max * 100).toFixed(1) + '%"></u></div>'; }
   function semConsol() { return S.per !== 'm' ? +S.per.slice(1) : +semPadrao().slice(1); }
   // junta lojas num grupo: g.v = percentual principal, g.exc = R$ acima do que a venda paga (negativo = folga)
   function grupoSem(ls, i) {
     var t = semTot(ls, i), a = i > 0 ? semTot(ls, i - 1) : null, lim = limCv('s' + i);
     return { n: ls.length, venda: t.venda, vesp: t.vesp, verba: t.verba, comp: t.comp, v: pcDe(t.comp, t.venda), exc: t.comp - lim / 100 * t.venda, desv: t.comp - t.verba, ant: a ? pcDe(a.comp, a.venda) : null, uso: pcDe(t.comp, t.verba), nov: novFech(ls.map(function (l) { return l[0]; })) };
   }
+  var CAM = { verba: 'gastar a verba inteira', passo: 'seguir no passo de hoje', paga: 'comprar só o que a venda paga' };
+  function cam() { return CAM[S.cam] ? S.cam : 'verba'; }
   function grupoMes(ls) {
     var t = ritmoTot(ls.map(function (l) { return ritmoLoja(l[0]); }).filter(Boolean));
-    return { n: ls.length, venda: t.proj, verba: t.verba, comp: t.comp, v: pcDe(t.verba, t.proj), exc: t.exced, passo: pcDe(t.passo, t.proj), nov: novFech(ls.map(function (l) { return l[0]; })), t: t };
+    return { n: ls.length, venda: t.proj, verba: t.verba, comp: t.comp, compra: t[cam()], v: pcDe(t[cam()], t.proj), exc: t[cam()] - t.meta, passo: pcDe(t.passo, t.proj), cheia: pcDe(t.verba, t.proj), nov: novFech(ls.map(function (l) { return l[0]; })), t: t };
   }
   function blocoConsol() {
     var mes = S.cons === 'mes', i = semConsol(), w = C.pz[i], fut = !mes && w[2], ls = lojasF(), lim, G;
@@ -405,37 +409,41 @@
     var ps = function (a, b, c) { return '<div class="cs-p"><div><b>' + a + '</b>' + (c ? '<span class="sub">' + c + '</span>' : '') + '</div><div class="cs-n">' + b + '</div></div>'; };
     // 1. a conta, passo a passo
     var conta = '<div class="cs-box"><h4>A conta, passo a passo</h4>';
-    if (mes) conta += ps('Vendeu até ' + dd(PL.venda_ate), mil(T.t.venda)) + ps('Vai vender no mês, nesse ritmo', mil(T.venda), pc(pcDe(T.venda, T.t.prevista)) + ' da expectativa') + ps('Verba de compra do mês, sem cortar', mil(T.verba), 'feita para uma venda de ' + mil(T.t.prevista));
+    if (mes) conta += ps('Vendeu até ' + dd(PL.venda_ate), mil(T.t.venda)) + ps('Vai vender no mês, nesse ritmo', mil(T.venda), pc(pcDe(T.venda, T.t.prevista)) + ' da expectativa') + (cam() === 'verba' ? ps('Verba de compra do mês, sem cortar', mil(T.verba), 'feita para uma venda de ' + mil(T.t.prevista)) : ps(cam() === 'passo' ? 'Compra do mês, no passo de hoje' : 'Compra do mês, só o que a venda paga', mil(T.compra), 'já comprou ' + mil(T.comp) + (T.compra - T.comp > 0.5 ? ', entram mais ' + mil(T.compra - T.comp) : '')) + ps('Contra a verba inteira', (T.compra > T.verba ? '+' : '') + mil(T.compra - T.verba), 'verba de ' + mil(T.verba) + ', que daria ' + pc(T.cheia)));
     else if (fut) conta += ps('Verba da semana', mil(T.verba)) + ps('Já lançado', mil(T.comp)) + ps('Sobra da verba', mil(T.verba - T.comp)) + (PL && PL.esta && PL.esta.de >= w[0] && PL.esta.ate <= w[1] ? ps('Cabe pelo ritmo da venda', mil(ritmoTot(ritmoLinhas()).esta), 'de ' + rotTrecho(PL.esta)) : PL && PL.proxima && PL.proxima.de === w[0] ? ps('Cabe pelo ritmo da venda', mil(ritmoTot(ritmoLinhas()).prox), 'de ' + rotTrecho(PL.proxima)) : '');
     else conta += ps('Vendeu na semana', mil(T.venda), pc(pcDe(T.venda, T.vesp)) + ' do previsto, ' + mil(T.vesp)) + ps('Verba de compra da semana', mil(T.verba)) + ps('Comprou na semana', mil(T.comp), T.desv > 0.5 ? mil(T.desv) + ' acima da verba' : mil(-T.desv) + ' abaixo da verba');
     conta += '<div class="cs-res"><div><b>' + (fut ? 'Já usou da verba' : 'Compra dividida por venda') + '</b><span class="sub">' + (fut ? 'semana em andamento ou a vir' : 'o limite é ' + pc(lim)) + '</span></div><div class="cs-g ' + (val(T) > lim ? 'ruim' : '') + '">' + pc(val(T)) + '</div></div>';
-    if (!fut) conta += '<p class="nota"><b>' + (T.exc > 0.5 ? 'São ' + mil(T.exc) + ' de compra acima do que a venda paga.' : 'A compra está ' + mil(-T.exc) + ' abaixo do que a venda paga.') + '</b> ' + (S.loja === 'todas' && maior(por) ? 'Onde pesa mais: ' + maior(por) + '.' : '') + '</p>';
+    if (!fut) conta += '<p class="nota"><b>' + (mes && cam() === 'paga' && T.exc <= 0.5 ? 'A compra fica do tamanho do que a venda paga.' : T.exc > 0.5 ? 'São ' + mil(T.exc) + ' de compra acima do que a venda paga.' : 'A compra está ' + mil(-T.exc) + ' abaixo do que a venda paga.') + '</b> ' + (mes && cam() === 'paga' && T.exc > 0.5 ? 'É a compra que já foi feita e não volta. ' : '') + (S.loja === 'todas' && maior(por) ? 'Onde pesa mais: ' + maior(por) + '.' : '') + '</p>';
     conta += '</div>';
     // 2. loja a loja
-    var max = Math.max(lim * 1.25, val(ord[0]) || 0) * 1.02, pas = ord.filter(function (g) { return val(g) > lim; }).length;
-    var lojas = '<div class="cs-box"><h4>' + (mes ? 'Onde cada loja fecha se gastar a verba inteira' : fut ? 'Quanto cada loja já usou da verba' : 'Compra sobre venda de cada loja na semana') + '</h4><p class="nota" style="margin:0 0 8px">A linha marca ' + pc(lim) + '. ' + (pas ? pas + (pas === 1 ? ' loja passa' : ' lojas passam') + ' dela.' : 'Nenhuma loja passa dela.') + '</p>' +
-      ord.map(function (g) { return '<div class="cs-l"><span>' + esc(g.l[1]) + '</span>' + barra(val(g), lim, max) + '<b class="' + (val(g) > lim ? 'ruim' : '') + '">' + pc(val(g)) + '</b></div>'; }).join('') + '</div>';
+    var topo = val(ord[0]) || 0; if (mes) ls.forEach(function (l) { var z = ritmoLoja(l[0]); if (z) topo = Math.max(topo, pcDe(z.verba, z.proj) || 0, pcDe(z.passo, z.proj) || 0, pcDe(z.paga, z.proj) || 0); });
+    var ext = mes && cam() === 'paga' ? ord.filter(function (g) { return g.v > lim + 0.05 && g.exc <= 0.5; }) : [], pre = mes && cam() === 'paga' ? ord.filter(function (g) { return g.exc > 0.5; }) : [], nm = function (xs) { return xs.map(function (g) { return esc(g.l[1]); }).join(', '); };
+    var max = Math.max(lim * 1.25, topo) * 1.02, pas = ord.filter(function (g) { return val(g) > lim + 0.05; }).length;
+    var lojas = '<div class="cs-box"><h4>' + (mes ? 'Onde cada loja fecha se ' + CAM[cam()] : fut ? 'Quanto cada loja já usou da verba' : 'Compra sobre venda de cada loja na semana') + '</h4><p class="nota" style="margin:0 0 8px">A linha marca ' + pc(lim) + '. ' + (pas ? pas + (pas === 1 ? ' loja passa' : ' lojas passam') + ' dela.' : 'Nenhuma loja passa dela.') + (ext.length ? ' Por extra já autorizado: ' + nm(ext) + '.' : '') + (pre.length ? ' Por compra já feita: ' + nm(pre) + '.' : '') + '</p>' +
+      ord.map(function (g) { return '<div class="cs-l"><span>' + esc(g.l[1]) + '</span>' + barra(val(g), lim, max) + '<b class="' + (val(g) > lim + 0.05 ? 'ruim' : '') + '">' + pc(val(g)) + '</b></div>'; }).join('') + '</div>';
     // 3. por marca e por regional
     var bloco = function (nome, sub, xs, chips) {
       var g = G(xs), m = function (a, b) { return '<div><span>' + a + '</span><b>' + b + '</b></div>'; };
-      var ms = mes ? m(g.exc > 0 ? 'Acima do que a venda paga' : 'Folga', mil(Math.abs(g.exc))) + m('No passo de hoje', pc(g.passo)) : fut ? m('Verba', mil(g.verba)) + m('Já lançado', mil(g.comp)) : m(g.exc > 0 ? 'Acima dos ' + pc(lim) : 'Folga até ' + pc(lim), mil(Math.abs(g.exc))) + m('Contra a verba', (g.desv > 0.5 ? '+' : '') + mil(g.desv)) + m('Semana anterior', pc(g.ant));
+      var ms = mes ? m(g.exc > 0.5 ? 'Acima do que a venda paga' : 'Folga', mil(Math.abs(g.exc))) + (cam() === 'verba' ? m('No passo de hoje', pc(g.passo)) : m('Com a verba inteira', pc(g.cheia))) : fut ? m('Verba', mil(g.verba)) + m('Já lançado', mil(g.comp)) : m(g.exc > 0 ? 'Acima dos ' + pc(lim) : 'Folga até ' + pc(lim), mil(Math.abs(g.exc))) + m('Contra a verba', (g.desv > 0.5 ? '+' : '') + mil(g.desv)) + m('Semana anterior', pc(g.ant));
       var q = por.filter(function (p) { return xs.indexOf(p.l) >= 0; });
-      return '<div class="cs-gr"><div class="cs-cab"><div><b class="cs-nm">' + esc(nome) + '</b><span class="sub">' + xs.length + (xs.length === 1 ? ' loja' : ' lojas') + sub(g) + '</span></div><div class="cs-g ' + (val(g) > lim ? 'ruim' : '') + '">' + pc(val(g)) + '</div></div>' + barra(val(g), lim, max) + '<div class="cs-m">' + ms + m('CMV de novembro', pc(g.nov)) + '</div>' +
-        (chips ? '<div class="cs-ch">' + q.sort(function (a, b) { return (val(b) || 0) - (val(a) || 0); }).map(function (p) { return '<span class="' + (val(p) > lim ? 'x' : '') + '">' + esc(p.l[1]) + ' <b>' + pc(val(p)) + '</b></span>'; }).join('') + '</div>' + (!fut && maior(q) ? '<p class="nota">Onde pesa mais em reais: ' + maior(q) + '.</p>' : '') : '') + '</div>';
+      return '<div class="cs-gr"><div class="cs-cab"><div><b class="cs-nm">' + esc(nome) + '</b><span class="sub">' + xs.length + (xs.length === 1 ? ' loja' : ' lojas') + sub(g) + '</span></div><div class="cs-g ' + (val(g) > lim + 0.05 ? 'ruim' : '') + '">' + pc(val(g)) + '</div></div>' + barra(val(g), lim, max) + '<div class="cs-m">' + ms + m('CMV de novembro', pc(g.nov)) + '</div>' +
+        (chips ? '<div class="cs-ch">' + q.sort(function (a, b) { return (val(b) || 0) - (val(a) || 0); }).map(function (p) { return '<span class="' + (val(p) > lim + 0.05 ? 'x' : '') + '">' + esc(p.l[1]) + ' <b>' + pc(val(p)) + '</b></span>'; }).join('') + '</div>' + (!fut && maior(q) ? '<p class="nota">Onde pesa mais em reais: ' + maior(q) + '.</p>' : '') : '') + '</div>';
     };
     var sv = function (g) { return fut ? '' : (mes ? (g.n === 1 ? ', deve vender ' : ', devem vender ') : (g.n === 1 ? ', vendeu ' : ', venderam ')) + mil(g.venda); };
     var marcas = C.marcas.map(function (m) { var xs = ls.filter(function (l) { return l[3] === m; }); return xs.length ? bloco(m, sv, xs, false) : ''; }).join('');
     var regs = ['Felipe', 'Maikon'].map(function (r) { var xs = ls.filter(function (l) { return l[5] === r; }); return xs.length ? bloco(r, sv, xs, true) : ''; }).join('');
-    h += '<div class="cs-2 cs-a">' + conta + lojas + '</div>';
-    if (S.loja === 'todas') h += '<div class="cs-2"><div class="cs-box"><h4>Por marca</h4>' + marcas + '</div><div class="cs-box"><h4>Por regional</h4>' + regs + '</div></div>';
-    // 4. três caminhos do mês
+    // 4. três caminhos do mês: clicar troca a conta, o funil, as marcas e as regionais
+    var tres = '';
     if (PL) {
-      var M = ritmoTot(ritmoLinhas()), fim = dd(PL.mes.slice(0, 8) + ('0' + ultDia(PL.mes)).slice(-2)), cm = function (v, t, d, c) { return '<div class="cs-c ' + (c || '') + '"><div class="cs-g">' + pc(v) + '</div><div><b>' + t + '</b> ' + d + '</div></div>'; }, sal = M.meta - M.comp;
-      h += '<div class="cs-box"><h4>Três caminhos até ' + fim + '</h4><div class="cs-3">' + cm(pcDe(M.verba, M.proj), 'Gastar a verba inteira.', M.verba > M.comp ? 'Entram mais ' + mil(M.verba - M.comp) + ' de compra.' : 'A verba já acabou.') +
-        cm(pcDe(M.passo, M.proj), 'Seguir no passo das compras até hoje.', 'Já comprou ' + mil(M.comp) + '.') +
-        cm(pcDe(M.meta, M.proj), 'Comprar só o que a venda paga.', 'São os ' + pc(M.pct) + (M.extra > 0.5 ? ' mais ' + mil(M.extra) + ' de extras já autorizados' : '') + '. ' + (sal > 0.5 ? 'Cabem mais ' + mil(sal) + '.' : 'Já passou ' + mil(-sal) + '.'), 'bom3') + '</div>' +
-        (M.passou.length && sal > 0.5 && M.n > 1 ? '<p class="nota">No total, ' + mil(sal) + ' é o saldo líquido. Somando só as lojas que ainda têm espaço, cabem ' + mil(M.cabe) + ', porque ' + esc(M.passou.map(function (z) { return z.l[1]; }).join(' e ')) + ' já ' + (M.passou.length === 1 ? 'passou.' : 'passaram.') + '</p>' : '') + '</div>';
+      var M = ritmoTot(ritmoLinhas()), fim = dd(PL.mes.slice(0, 8) + ('0' + ultDia(PL.mes)).slice(-2)), cm = function (k, t, d) { var on = mes && cam() === k; return '<button type="button" data-cam="' + k + '" aria-pressed="' + on + '" class="cs-c' + (on ? ' on' : '') + '"><span class="cs-g">' + pc(pcDe(M[k], M.proj)) + '</span><span><b>' + t + '</b> ' + d + '<span class="seta">' + (on ? '✓ mostrando no gráfico acima' : 'ver como fica') + '</span></span></button>'; };
+      tres = '<div class="cs-box" style="margin-bottom:14px"><h4>Três caminhos até ' + fim + ' <span class="mudo" style="font-weight:600; font-size:12px">clique para ver como cada loja fecha</span></h4><div class="cs-3">' + cm('verba', 'Gastar a verba inteira.', M.verba > M.comp ? 'Entram mais ' + mil(M.verba - M.comp) + ' de compra.' : 'A verba já acabou.') +
+        cm('passo', 'Seguir no passo das compras até hoje.', 'Já comprou ' + mil(M.comp) + '.') +
+        cm('paga', 'Comprar só o que a venda paga.', 'São os ' + pc(M.pct) + (M.extra > 0.5 ? ' mais ' + mil(M.extra) + ' de extras já autorizados' : '') + '. ' + (M.cabe > 0.5 ? 'Cabem mais ' + mil(M.cabe) + '.' : 'Não cabe mais compra.')) + '</div>' +
+        (M.passou.length ? '<p class="nota">' + esc(M.passou.map(function (z) { return z.l[1]; }).join(' e ')) + ' já ' + (M.passou.length === 1 ? 'passou' : 'passaram') + ' ' + mil(M.estouro) + ' do que a venda paga, e isso está na conta.' + (M.n > 1 ? ' O estudo do Ritmo desconta esse valor das outras lojas, por isso mostra ' + pc(pcDe(M.meta, M.proj)) + ' e ' + mil(M.meta - M.comp) + ' a comprar.' : '') + '</p>' : '') + '</div>';
     }
+    h += '<div class="cs-2 cs-a">' + conta + lojas + '</div>';
+    h += tres + blocoSemanas('mes');
+    if (S.loja === 'todas') h += '<div class="cs-2"><div class="cs-box"><h4>Por marca</h4>' + marcas + '</div><div class="cs-box"><h4>Por regional</h4>' + regs + '</div></div>';
     return h + '<p class="nota">' + (mes ? 'Venda esperada e compra lidas ao vivo em ' + esc(PL.lido) + '. “Acima do que a venda paga” já conta os extras autorizados.' : (fut ? 'Semana em andamento ou a vir: o lançado é o da última leitura do BI Teknisa, com vendas até ' : 'Semana fechada conforme o BI Teknisa, com dados até ') + dd(C.ate) + '. Troque a semana no filtro Período.') + ' Compra sobre venda não é CMV; o CMV de novembro é o apurado com estoque contado.</p></div>';
   }
 
@@ -667,6 +675,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('li[data-det]'), function (li) { li.onclick = function (e) { if (e.target.closest && e.target.closest('[data-nao]')) return; var id = li.getAttribute('data-det'); S.det = S.det === id ? null : id; render(); var el = document.querySelector('li[data-det="' + id + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-semb]'), function (b) { b.onclick = function () { S.semB = +b.getAttribute('data-semb'); var y = window.scrollY; render(); window.scrollTo(0, y); }; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-cons]'), function (b) { b.onclick = function () { S.cons = b.getAttribute('data-cons'); var y = window.scrollY; render(); window.scrollTo(0, y); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cam]'), function (b) { b.onclick = function () { var y = window.scrollY; S.cam = b.getAttribute('data-cam'); S.cons = 'mes'; render(); window.scrollTo(0, y); }; });
     q('bApres').onclick = function () { S.apres = !S.apres; render(); };
     if (q('bTela')) q('bTela').onclick = function () { var el = q('apres'); if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); };
     if (q('bCopApres')) q('bCopApres').onclick = function () { q('dlgT').textContent = 'KPI de compras · ' + rotPer(S.per); q('dlgP').textContent = textoApres(); q('dlg').showModal(); };

@@ -365,21 +365,33 @@
     return '<p class="nota">📉 <b>Ritmo da venda:</b> deve fechar o mês com ' + rs(z.proj) + ' (' + pc(pcDe(z.proj, z.prevista)) + ' da expectativa). ' + (z.sobra < 0.5 ? '<b class="ruim">Já comprou ' + rs(-z.sobra) + ' além do que essa venda paga.</b>' : 'Ainda cabem <b>' + rs(z.cabe) + '</b> de compra no mês.') + '</p>';
   }
   function kpisRitmo() {
-    var t = ritmoTot(ritmoLinhas()), v = pcDe(t.verba, t.proj), p = pcDe(t.proj, t.prevista); if (!t.n) return null;
-    return { t: t, k: [
-      { s: sFat(p), l: 'Venda que o mês deve fechar', v: rs(t.proj), d: pc(p) + ' da expectativa de ' + rs(t.prevista) },
-      { s: sCv(v, t.pct), l: 'Compra/venda se gastar a verba toda', v: pc(v), d: 'limite ' + pc(t.pct) + ' · no passo de hoje ' + pc(pcDe(t.passo, t.proj)) },
-      { s: t.passou.length ? 'r' : 'g', l: 'Ainda cabe comprar no mês', v: rs(t.cabe), d: t.passou.length ? 'já passaram: ' + t.passou.map(function (z) { return z.l[1] + ' ' + rs(-z.sobra); }).join(' · ') : 'nenhuma loja passou' }] };
+    var zs = ritmoLinhas(), t = ritmoTot(zs), p = pcDe(t.proj, t.prevista); if (!t.n) return null;
+    var c = function (k, l, d) { var v = pcDe(t[k], t.proj); return { s: sCv(v, t.pct), l: l, v: pc(v), d: d }; };
+    return { t: t, zs: zs, venda: { s: sFat(p), l: 'Venda que o mês deve fechar', v: rs(t.proj), d: pc(p) + ' da expectativa de ' + rs(t.prevista) },
+      cam: [c('verba', 'Gastar a verba inteira', 'entram mais ' + rs(Math.max(0, t.verba - t.comp)) + ' de compra'), c('passo', 'Seguir no passo de hoje', 'entram mais ' + rs(Math.max(0, t.passo - t.comp)) + ' de compra'),
+        c('paga', 'Comprar só o que a venda paga', 'cabem mais ' + rs(t.cabe) + (t.extra > 0.5 ? ', já com ' + rs(t.extra) + ' de extras autorizados' : ''))] };
   }
+  // limite de compra por loja, por carteira, da menor folga para a maior
+  function limites(zs) { return ['Felipe', 'Maikon'].map(function (g) { return { r: g, zs: zs.filter(function (z) { return z.reg === g; }).sort(function (a, b) { return a.sobra - b.sobra; }) }; }).filter(function (g) { return g.zs.length; }); }
   function apresRitmo() {
     var o = PL && kpisRitmo(); if (!o) return '';
-    return '<div class="ap-sec">Ritmo das vendas · ' + mesNome(PL.mes) + ', venda até ' + dd(PL.venda_ate) + '</div><div class="ap-grid">' + o.k.map(function (k) { return '<div class="ap-k s-' + k.s + '"><div class="l">' + SIG[k.s] + ' ' + esc(k.l) + '</div><div class="v">' + k.v + '</div><div class="d">' + esc(k.d) + '</div></div>'; }).join('') + '</div>';
+    var card = function (k) { return '<div class="ap-k s-' + k.s + '"><div class="l">' + SIG[k.s] + ' ' + esc(k.l) + '</div><div class="v">' + k.v + '</div><div class="d">' + esc(k.d) + '</div></div>'; };
+    var cels = function (z) { return '<td class="num">' + (PL.esta.dias > 0 ? rs(z.esta) : '—') + '</td>' + (PL.proxima ? '<td class="num">' + rs(z.prox) + '</td>' : '') + '<td class="num"><b>' + rs(z.cabe) + '</b></td>'; };
+    var h = '<div class="ap-sec">Como ' + mesNome(PL.mes) + ' fecha · compra sobre venda, limite ' + pc(o.t.pct) + '</div><p class="nota" style="margin:0 0 8px">' + SIG[o.venda.s] + ' No ritmo atual, o mês deve vender <b>' + o.venda.v + '</b>, ' + esc(o.venda.d) + ' (venda até ' + dd(PL.venda_ate) + ').</p><div class="ap-grid">' + o.cam.map(card).join('') + '</div>';
+    h += '<div class="ap-sec">Limite de compra proposto por loja</div><div class="ap-cols">' + limites(o.zs).map(function (g) { var q = ritmoTot(g.zs);
+      return '<table class="compacta"><thead><tr><th>' + g.r + '</th>' + (PL.esta.dias > 0 ? '<th class="num">' + rotTrecho(PL.esta) + '</th>' : '<th class="num">Esta semana</th>') + (PL.proxima ? '<th class="num">' + rotTrecho(PL.proxima) + '</th>' : '') + '<th class="num">Total</th></tr></thead><tbody>' + g.zs.map(function (z) { return '<tr><td>' + (z.sobra < 0.5 ? '🔴 ' : '') + '<b>' + esc(z.l[1]) + '</b>' + (z.sobra < 0.5 ? '<span class="sub ruim">já passou ' + rs(-z.sobra) + '</span>' : '') + '</td>' + cels(z) + '</tr>'; }).join('') + '</tbody><tfoot><tr><td>Total</td>' + cels(q) + '</tr></tfoot></table>'; }).join('') + '</div>';
+    return h + '<p class="nota">O limite é ' + pc(o.t.pct) + ' da venda esperada mais os extras autorizados, menos o que já foi comprado. Loja em 🔴 só compra com autorização do financeiro.</p>';
   }
   function textoRitmo(R) {
     var o = PL && kpisRitmo(); if (!o) { R.push(''); return; }
-    R.push('📉 RITMO DAS VENDAS — ' + mesNome(PL.mes).toUpperCase() + ' (venda até ' + dd(PL.venda_ate) + ')'); o.k.forEach(function (k) { R.push(SIG[k.s] + ' ' + k.l + ': ' + k.v); R.push('↳ ' + k.d); });
-    R.push('Ainda cabe por loja: ' + ritmoLinhas().map(function (z) { return z.l[1] + ' ' + (z.sobra < 0.5 ? 'passou ' + rs(-z.sobra) : rs(z.cabe)); }).join(' · ')); R.push('');
+    R.push('📉 COMO ' + mesNome(PL.mes).toUpperCase() + ' FECHA (venda até ' + dd(PL.venda_ate) + ')'); R.push(SIG[o.venda.s] + ' ' + o.venda.l + ': ' + o.venda.v); R.push('↳ ' + o.venda.d);
+    o.cam.forEach(function (k) { R.push(SIG[k.s] + ' ' + k.l + ': ' + k.v); R.push('↳ ' + k.d); }); R.push('');
+    R.push('🛒 LIMITE DE COMPRA PROPOSTO POR LOJA'); R.push([PL.esta.dias > 0 ? rotTrecho(PL.esta) : '', PL.proxima ? rotTrecho(PL.proxima) : ''].filter(Boolean).join(' | '));
+    limites(o.zs).forEach(function (g) { var q = ritmoTot(g.zs), par = function (z) { return [PL.esta.dias > 0 ? rs(z.esta) : '', PL.proxima ? rs(z.prox) : ''].filter(Boolean).join(' | '); };
+      R.push('Carteira ' + g.r + ': ' + par(q)); g.zs.forEach(function (z) { R.push('• ' + z.l[1] + ': ' + (z.sobra < 0.5 ? '🔴 já passou ' + rs(-z.sobra) + ', só com autorização' : par(z))); }); });
+    R.push('');
   }
+
   /* ================= indicadores consolidados: semana escolhida ou fechamento do mês pelo ritmo ================= */
   function mil(x) { return !ok(x) ? '—' : Math.abs(x) >= 999500 ? (x < 0 ? '−' : '') + 'R$ ' + new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(x) / 1e6) + ' mi' : Math.abs(x) >= 1000 ? (x < 0 ? '−' : '') + 'R$ ' + f0.format(Math.abs(x) / 1000) + ' mil' : rs(x); }
   function novFech(ids) { var a = C.apur && C.apur['2026-11'], c = 0, f = 0; if (a) ids.forEach(function (i) { if (a[i]) { c += a[i][3]; f += a[i][4]; } }); return f ? c / f * 100 : null; }
@@ -545,7 +557,7 @@
     var apur = C.apur || {}, cm = function (ym) { var a = apur[ym], c = 0, f = 0; if (!a) return null; xs.forEach(function (x) { var y = a[x.id]; if (y) { c += y[3]; f += y[4]; } }); return f ? c / f * 100 : null; };
     var nov = cm('2026-11'), out = cm('2026-10'), aut = xs.filter(function (x) { return x.aut > 0.5; });
     var semana = p !== 'm', fatP = t.prev ? t.real / t.prev * 100 : null;
-    o.k.push({ s: sCv(t.cv, lim), l: 'Compras sobre vendas', v: pc(t.cv), d: 'limite ' + pc(lim) + (ok(t.cv) ? ' · ' + (t.cv > lim ? f1.format(t.cv - lim) + ' p.p. acima' : 'dentro') : '') });
+    o.k.push({ s: sCv(t.cv, lim), l: 'Compras sobre vendas', v: pc(t.cv), d: 'limite ' + pc(lim) + (ok(t.cv) ? ' · ' + (t.cv > lim ? f1.format(t.cv - lim) + ' p.p. acima, ' + rs(t.comp - lim / 100 * t.real) + ' além do que a venda paga' : 'dentro') : '') });
     o.k.push({ s: sDesv(t.desv), l: 'Comprado × verba', v: rs(t.comp), d: 'verba ' + rs(t.lim) + (semana ? '' : ' até ' + dd(C.ate)) + ' · desvio ' + rsS(t.desv) + ' (' + pcS(t.desvP) + ')' });
     o.k.push({ s: t.saldo < -0.5 ? 'r' : 'g', l: semana ? 'Saldo da semana' : 'Saldo do mês', v: rsS(t.saldo), d: semana ? (t.saldo < 0 ? 'verba da semana toda consumida' : 'verba ainda disponível') : 'já descontados ' + rs(t.prog) + ' programados' });
     if (semana) o.k.push({ s: sFat(fatP), l: 'Faturamento realizado × previsto', v: rs(t.real), d: 'previsto ' + rs(t.prev) + ' · ' + pc(fatP) + ' do previsto' });
@@ -562,6 +574,7 @@
     return o;
   }
   function lojaTxt(x) { return nomeL(x.l) + ' (' + x.reg + '): ' + pc(x.cv) + ' sobre vendas' + (x.foraV ? ' | ' + rsS(x.desv) + ' acima da verba' : ''); }
+  function marcasApres(o) { return C.marcas.map(function (m) { var t = tot(o.xs.filter(function (x) { return x.l[3] === m; })); return { m: m, t: t, s: sCv(t.cv, o.lim) }; }).filter(function (g) { return g.t.n; }); }
   function blocoApres() {
     var o = dadosApres(), t = o.t, cr = o.xs.filter(function (x) { return x.st === 'crit'; }), av = o.xs.filter(function (x) { return x.st === 'aten' && x.foraV; }), ac = o.xs.filter(function (x) { return x.st === 'aten' && !x.foraV; }), ok_ = o.xs.filter(function (x) { return x.st === 'ok'; });
     var h = '<div class="apres" id="apres"><div class="ap-top"><div><div class="ap-eyebrow">Grupo Ragga · CMV | Controle Financeiro · reunião com Compras</div><div class="ap-tit">KPI de compras · ' + esc(o.rot) + '</div><div class="ap-leg">' + (S.reg === 'todas' ? 'Rede, ' + t.n + ' lojas' : 'Carteira ' + esc(S.reg) + ', ' + t.n + ' lojas') + ' · régua ' + pc(o.lim) + ' · BI Teknisa lido em ' + esc(C.lido) + '</div></div>' +
@@ -572,6 +585,7 @@
       (av.length ? '<li><b>🟠 Fora da verba em R$ (compra/venda ainda abaixo de ' + pc(o.lim) + '):</b> ' + av.map(function (x) { return esc(x.l[1]) + ' ' + rsS(x.desv) + ' (' + pc(x.cv) + ')'; }).join(' · ') + '</li>' : '') +
       (ac.length ? '<li><b>🟠 Fora da régua de ' + pc(o.lim) + ' sobre a venda (gasto ainda dentro da verba em R$, porque a venda veio abaixo do esperado):</b> ' + ac.sort(function (a, b) { return b.cv - a.cv; }).map(function (x) { return esc(x.l[1]) + ' ' + pc(x.cv); }).join(' · ') + '</li>' : '') +
       '<li>🟢 <b>Dentro dos dois limites:</b> ' + (ok_.length ? ok_.sort(function (a, b) { return a.cv - b.cv; }).map(function (x) { return esc(x.l[1]) + ' ' + pc(x.cv); }).join(' · ') : 'nenhuma') + '</li></ul></div></div>';
+    h += '<div class="ap-sec">Por marca</div><div class="ap-grid" style="grid-template-columns:repeat(4,1fr)">' + marcasApres(o).map(function (g) { return '<div class="ap-k s-' + g.s + '"><div class="l">' + SIG[g.s] + ' ' + esc(g.m) + ' · ' + g.t.n + (g.t.n === 1 ? ' loja' : ' lojas') + '</div><div class="v">' + pc(g.t.cv) + '</div><div class="d">contra a verba ' + rsS(g.t.desv) + '</div></div>'; }).join('') + '</div>';
     if (o.regs.length) h += '<div class="ap-sec">Por regional</div><div class="ap-grid">' + o.regs.map(function (g) { return '<div class="ap-k s-' + g.s + '"><div class="l">' + SIG[g.s] + ' ' + g.r + ' · ' + g.t.n + ' lojas</div><div class="v">' + pc(g.t.cv) + '</div><div class="d">desvio ' + rsS(g.t.desv) + ' · ' + g.t.crit + ' 🔴 ' + (g.crit.length ? '(' + esc(g.crit.join(', ')) + ')' : '') + ' · ' + g.t.aten + ' 🟠 · ' + g.ok.length + ' 🟢</div></div>'; }).join('') + '</div>';
     if (o.mes) { var m = o.mes; h += '<div class="ap-sec">Dezembro até ' + dd(C.ate) + '</div><div class="ap-grid"><div class="ap-k s-' + m.s + '"><div class="l">' + SIG[m.s] + ' Compras sobre vendas</div><div class="v">' + pc(m.t.cv) + '</div><div class="d">limite ' + pc(limCv('m')) + '</div></div><div class="ap-k s-' + sDesv(m.t.desv) + '"><div class="l">' + SIG[sDesv(m.t.desv)] + ' Comprado × verba até ' + dd(C.ate) + '</div><div class="v">' + rs(m.t.comp) + '</div><div class="d">verba ' + rs(m.t.lim) + ' · ' + rsS(m.t.desv) + ' (' + pcS(m.t.desvP) + ')</div></div><div class="ap-k s-' + (m.crit.length ? 'r' : 'g') + '"><div class="l">' + SIG[m.crit.length ? 'r' : 'g'] + ' Críticas no acumulado</div><div class="v">' + m.crit.length + '</div><div class="d">' + esc(m.crit.join(', ') || 'nenhuma') + ' · saldo do mês ' + rsS(m.t.saldo) + '</div></div></div>'; }
     h += apresRitmo();
@@ -617,10 +631,11 @@
     if (cr.length) { R.push('🔴 COBRANÇA IMEDIATA (por impacto)'); cr.forEach(function (x, i) { R.push((i + 1) + '. ' + lojaTxt(x) + (x.aut > 0.5 ? ' | ' + rs(x.aut) + ' esperando autorização' : '')); }); R.push('➡️ Novas compras só com autorização excepcional do financeiro.'); R.push(''); }
     if (av.length || ac.length) { R.push('🟠 ATENÇÃO (fora de um dos limites)'); if (av.length) R.push('Fora da verba em R$ (compra/venda ainda abaixo de ' + pc(o.lim) + '): ' + av.map(function (x) { return x.l[1] + ' ' + rsS(x.desv) + ' (' + pc(x.cv) + ')'; }).join(' · ')); if (ac.length) R.push('Fora da régua de ' + pc(o.lim) + ' sobre a venda (gasto dentro da verba em R$, venda abaixo do esperado): ' + ac.sort(function (a, b) { return b.cv - a.cv; }).map(function (x) { return x.l[1] + ' ' + pc(x.cv); }).join(' · ')); R.push(''); }
     R.push('🟢 DENTRO DOS DOIS LIMITES: ' + (okk.length ? okk.map(function (x) { return x.l[1] + ' ' + pc(x.cv); }).join(' · ') : 'nenhuma')); R.push('');
+    R.push('🏷️ POR MARCA'); marcasApres(o).forEach(function (g) { R.push(SIG[g.s] + ' ' + g.m + ' (' + g.t.n + (g.t.n === 1 ? ' loja' : ' lojas') + '): ' + pc(g.t.cv) + ' sobre vendas | contra a verba ' + rsS(g.t.desv)); }); R.push('');
     if (o.regs.length) { R.push('👥 POR REGIONAL'); o.regs.forEach(function (g) { R.push(SIG[g.s] + ' ' + g.r + ' (' + g.t.n + ' lojas): ' + pc(g.t.cv) + ' sobre vendas | desvio ' + rsS(g.t.desv) + ' | ' + g.t.crit + (g.t.crit === 1 ? ' crítica' : ' críticas') + (g.crit.length ? ' (' + g.crit.join(', ') + ')' : '') + ', ' + g.t.aten + ' atenção, ' + g.ok.length + ' dentro'); }); R.push(''); }
     if (o.mes) { var m = o.mes; R.push('📅 DEZEMBRO ATÉ ' + dd(C.ate)); R.push(SIG[m.s] + ' Compras sobre vendas: ' + pc(m.t.cv) + ' (limite ' + pc(limCv('m')) + ')'); R.push(SIG[sDesv(m.t.desv)] + ' Comprado ' + rs(m.t.comp) + ' × verba ' + rs(m.t.lim) + ' até ' + dd(C.ate) + ' → ' + rsS(m.t.desv) + ' (' + pcS(m.t.desvP) + ')'); R.push((m.crit.length ? '🔴 ' : '🟢 ') + m.crit.length + ' críticas no acumulado' + (m.crit.length ? ': ' + m.crit.join(', ') : '')); R.push(''); }
     textoRitmo(R);
-    R.push('✅ ENCAMINHAMENTOS'); R.push('1. Regionais justificam os desvios das críticas, com responsável e prazo.'); R.push('2. Financeiro decide as compras esperando autorização' + (t.aut > 0.5 ? ' (' + rs(t.aut) + ')' : '') + '.'); R.push('3. Compras das críticas condicionadas à liberação do financeiro.'); R.push('4. Sem bloqueio no ERP: recomendação do financeiro.'); R.push('');
+    R.push('✅ ENCAMINHAMENTOS'); R.push('1. Regionais justificam os desvios das críticas, com responsável e prazo.'); R.push('2. Financeiro decide as compras esperando autorização' + (t.aut > 0.5 ? ' (' + rs(t.aut) + ')' : '') + '.'); R.push('3. Compras das críticas condicionadas à liberação do financeiro.'); if (PL) R.push('4. Compras seguem o limite por loja até ' + dd(PL.proxima ? PL.proxima.ate : PL.esta.ate) + '; acima dele, só com autorização.'); R.push((PL ? '5' : '4') + '. Sem bloqueio no ERP: recomendação do financeiro.'); R.push('');
     R.push('Fonte: BI Teknisa ao vivo, lido em ' + C.lido + '. Compras sobre vendas não é CMV.');
     return R.join('\n');
   }

@@ -115,7 +115,8 @@
   .cs-gr{padding:12px 0; border-top:1px solid var(--border);} .cs-gr:first-of-type{border-top:0; padding-top:0;} .cs-cab{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;} .cs-nm{font-size:16px;}
   .cs-m{display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:10px; font-size:13px;} .cs-m span{display:block; font-size:11.5px; color:var(--ink-2);}
   .cs-ch{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; font-size:12px;} .cs-ch span{padding:3px 9px; border-radius:999px; background:var(--accent-wash);} .cs-ch span.x{background:color-mix(in srgb,var(--serious) 20%,transparent);}
-  .cs-3{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;} .cs-c{border:1px solid var(--border); border-radius:10px; padding:12px; font-size:13px;} button.cs-c{font:inherit; font-size:13px; color:var(--ink); text-align:left; background:var(--surface); cursor:pointer; display:flex; gap:14px; align-items:center;} button.cs-c:hover{border-color:var(--accent);} button.cs-c.on{border:2px solid var(--accent); padding:11px; background:var(--accent-wash);} .cs-c .seta{display:block; margin:4px 0 0;}
+  .cs-3{display:grid; grid-template-columns:repeat(4,1fr); gap:10px;} .cs-c{border:1px solid var(--border); border-radius:10px; padding:12px; font-size:13px;} button.cs-c{font:inherit; font-size:13px; color:var(--ink); text-align:left; background:var(--surface); cursor:pointer; display:flex; gap:14px; align-items:center;} button.cs-c:hover{border-color:var(--accent);} button.cs-c.on{border:2px solid var(--accent); padding:11px; background:var(--accent-wash);} .cs-c .seta{display:block; margin:4px 0 0;}
+  @media (max-width:1250px){ .cs-3{grid-template-columns:1fr 1fr;} }
   @media (max-width:820px){ .cs-2,.cs-a,.cs-3{grid-template-columns:1fr;} }
   dialog{border:1px solid var(--border); border-radius:14px; background:var(--surface); color:var(--ink); max-width:760px; width:92vw;}
   dialog pre{white-space:pre-wrap; font-size:12.5px; max-height:60vh; overflow:auto; background:var(--surface-2); padding:10px; border-radius:8px;}
@@ -307,6 +308,16 @@
   function ultDia(iso) { var d = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7), 0)); return d.getUTCDate(); }
   function mesNome(iso) { return ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][+iso.slice(5, 7) - 1]; }
   // uma loja no plano do mês: venda projetada no ritmo atual, quanto ela paga de compra (CMV do mês + extras autorizados) e o que ainda cabe
+  // caminho "fechar em 28%": compra já feita não volta, então as lojas que ainda têm espaço param num teto comum (em %)
+  // que faz a rede inteira fechar em ALVO28. Conta sempre pela rede, para o limite da loja não mudar com o filtro.
+  var ALVO28 = 28;
+  function teto28() {
+    if (PL.t28 != null) return PL.t28;
+    var n = function (v) { return Number(v || 0); }, xs = PL.lojas.filter(function (x) { return C.lojas.some(function (l) { return l[0] === x.loja_id; }); }).map(function (x) { return { p: n(x.projecao), c: n(x.comprado) + n(x.esta && x.esta.lancado) + n(x.proxima && x.proxima.lancado) }; });
+    var alvo = soma(xs, 'p') * ALVO28 / 100, a = 0, b = ALVO28, i, m, t;
+    for (i = 0; i < 60; i++) { m = (a + b) / 2; t = 0; xs.forEach(function (x) { t += Math.max(x.c, x.p * m / 100); }); if (t > alvo) b = m; else a = m; }
+    PL.t28 = a; return a;
+  }
   function ritmoLoja(id) {
     if (!PL) return null; var x = PL.lojas.filter(function (y) { return y.loja_id === id; })[0]; if (!x) return null;
     var n = function (v) { return Number(v || 0); }, lanc = n(x.esta && x.esta.lancado) + n(x.proxima && x.proxima.lancado), dias = ultDia(PL.mes), hj = +PL.hoje.slice(8, 10);
@@ -315,6 +326,7 @@
     z.esta = Math.min(z.cabe, Math.max(0, n(x.esta && x.esta.cabe))); z.prox = Math.min(z.cabe - z.esta, Math.max(0, n(x.proxima && x.proxima.cabe)));
     z.passo = z.verba > 0 ? n(x.comprado) / (z.verba / dias * hj) * z.verba : null;   // compra do mês se seguir no passo de hoje
     z.paga = Math.max(z.meta, z.comp);   // comprar só o que a venda paga: quem já passou fica no que comprou
+    z.m28 = Math.max(z.comp, z.proj * teto28() / 100);
     z.st = z.sobra < 0.5 ? 'crit' : (ok(z.passo) && z.passo > z.meta + 0.5 ? 'aten' : 'ok');
     return z;
   }
@@ -325,7 +337,7 @@
       .sort(function (a, b) { return ORD[a.st] - ORD[b.st] || a.cabe / (a.proj || 1) - b.cabe / (b.proj || 1); });
   }
   function ritmoTot(zs) {
-    var t = {}; ['venda', 'proj', 'prevista', 'verba', 'meta', 'extra', 'comp', 'cabe', 'esta', 'prox', 'passo', 'paga'].forEach(function (k) { t[k] = soma(zs, k); });
+    var t = {}; ['venda', 'proj', 'prevista', 'verba', 'meta', 'extra', 'comp', 'cabe', 'esta', 'prox', 'passo', 'paga', 'm28'].forEach(function (k) { t[k] = soma(zs, k); });
     t.n = zs.length; t.passou = zs.filter(function (z) { return z.st === 'crit'; }); t.estouro = 0; t.passou.forEach(function (z) { t.estouro -= z.sobra; });
     t.pct = zs.length ? zs[0].pct : null; t.exced = t.verba - t.meta; return t;
   }
@@ -402,7 +414,7 @@
     var t = semTot(ls, i), a = i > 0 ? semTot(ls, i - 1) : null, lim = limCv('s' + i);
     return { n: ls.length, venda: t.venda, vesp: t.vesp, verba: t.verba, comp: t.comp, v: pcDe(t.comp, t.venda), exc: t.comp - lim / 100 * t.venda, desv: t.comp - t.verba, ant: a ? pcDe(a.comp, a.venda) : null, uso: pcDe(t.comp, t.verba), nov: novFech(ls.map(function (l) { return l[0]; })) };
   }
-  var CAM = { verba: 'gastar a verba inteira', passo: 'seguir no passo de hoje', paga: 'comprar só o que a venda paga' };
+  var CAM = { verba: 'gastar a verba inteira', passo: 'seguir no passo de hoje', paga: 'comprar só o que a venda paga', m28: 'a rede fechar em 28%' };
   function cam() { return CAM[S.cam] ? S.cam : 'verba'; }
   function grupoMes(ls) {
     var t = ritmoTot(ls.map(function (l) { return ritmoLoja(l[0]); }).filter(Boolean));
@@ -413,7 +425,7 @@
     var pil = '<div class="pills"><button type="button" data-cons="sem" class="' + (mes ? '' : 'on') + '">Semana de ' + rotSem(i) + '</button><button type="button" data-cons="mes" class="' + (mes ? 'on' : '') + '">Como o mês fecha</button></div>';
     var h = '<div class="card" id="consol"><div class="section-head"><h3 style="margin:0">Indicadores consolidados ' + (mes ? 'do mês, pelo ritmo da venda' : 'da semana') + '</h3><span class="section-sub">' + (S.loja !== 'todas' ? esc(nomeL(ls[0])) : (S.reg === 'todas' ? 'Rede, ' : 'Carteira ' + esc(S.reg) + ', ') + ls.length + ' lojas') + '</span></div>' + pil;
     if (mes && !PL) return h + '<p class="mudo">' + (ERRPL ? 'O ritmo da venda não veio agora.' : 'Lendo o ritmo da venda ao vivo…') + '</p></div>';
-    if (mes) { lim = ritmoTot(ritmoLinhas()).pct; G = grupoMes; } else { lim = limCv('s' + i); G = function (x) { return grupoSem(x, i); }; }
+    if (mes) { lim = cam() === 'm28' ? ALVO28 : ritmoTot(ritmoLinhas()).pct; G = grupoMes; } else { lim = limCv('s' + i); G = function (x) { return grupoSem(x, i); }; }
     if (fut) lim = 100;
     var val = function (g) { return fut ? g.uso : g.v; }, T = G(ls);
     var por = ls.map(function (l) { var g = G([l]); g.l = l; return g; }), ord = por.slice().sort(function (a, b) { return (val(b) || 0) - (val(a) || 0); });
@@ -421,19 +433,19 @@
     var ps = function (a, b, c) { return '<div class="cs-p"><div><b>' + a + '</b>' + (c ? '<span class="sub">' + c + '</span>' : '') + '</div><div class="cs-n">' + b + '</div></div>'; };
     // 1. a conta, passo a passo
     var conta = '<div class="cs-box"><h4>A conta, passo a passo</h4>';
-    if (mes) conta += ps('Vendeu até ' + dd(PL.venda_ate), mil(T.t.venda)) + ps('Vai vender no mês, nesse ritmo', mil(T.venda), pc(pcDe(T.venda, T.t.prevista)) + ' da expectativa') + (cam() === 'verba' ? ps('Verba de compra do mês, sem cortar', mil(T.verba), 'feita para uma venda de ' + mil(T.t.prevista)) : ps(cam() === 'passo' ? 'Compra do mês, no passo de hoje' : 'Compra do mês, só o que a venda paga', mil(T.compra), 'já comprou ' + mil(T.comp) + (T.compra - T.comp > 0.5 ? ', entram mais ' + mil(T.compra - T.comp) : '')) + ps('Contra a verba inteira', (T.compra > T.verba ? '+' : '') + mil(T.compra - T.verba), 'verba de ' + mil(T.verba) + ', que daria ' + pc(T.cheia)));
+    if (mes) conta += ps('Vendeu até ' + dd(PL.venda_ate), mil(T.t.venda)) + ps('Vai vender no mês, nesse ritmo', mil(T.venda), pc(pcDe(T.venda, T.t.prevista)) + ' da expectativa') + (cam() === 'verba' ? ps('Verba de compra do mês, sem cortar', mil(T.verba), 'feita para uma venda de ' + mil(T.t.prevista)) : ps(cam() === 'passo' ? 'Compra do mês, no passo de hoje' : cam() === 'm28' ? 'Compra do mês, para a rede fechar em ' + pc(ALVO28) : 'Compra do mês, só o que a venda paga', mil(T.compra), 'já comprou ' + mil(T.comp) + (T.compra - T.comp > 0.5 ? ', entram mais ' + mil(T.compra - T.comp) : '')) + ps('Contra a verba inteira', (T.compra > T.verba ? '+' : '') + mil(T.compra - T.verba), 'verba de ' + mil(T.verba) + ', que daria ' + pc(T.cheia)));
     else if (fut) conta += ps('Verba da semana', mil(T.verba)) + ps('Já lançado', mil(T.comp)) + ps('Sobra da verba', mil(T.verba - T.comp)) + (PL && PL.esta && PL.esta.de >= w[0] && PL.esta.ate <= w[1] ? ps('Cabe pelo ritmo da venda', mil(ritmoTot(ritmoLinhas()).esta), 'de ' + rotTrecho(PL.esta)) : PL && PL.proxima && PL.proxima.de === w[0] ? ps('Cabe pelo ritmo da venda', mil(ritmoTot(ritmoLinhas()).prox), 'de ' + rotTrecho(PL.proxima)) : '');
     else conta += ps('Vendeu na semana', mil(T.venda), pc(pcDe(T.venda, T.vesp)) + ' do previsto, ' + mil(T.vesp)) + ps('Verba de compra da semana', mil(T.verba)) + ps('Comprou na semana', mil(T.comp), T.desv > 0.5 ? mil(T.desv) + ' acima da verba' : mil(-T.desv) + ' abaixo da verba');
-    conta += '<div class="cs-res"><div><b>' + (fut ? 'Já usou da verba' : 'Compra dividida por venda') + '</b><span class="sub">' + (fut ? 'semana em andamento ou a vir' : 'o limite é ' + pc(lim)) + '</span></div><div class="cs-g ' + (val(T) > lim ? 'ruim' : '') + '">' + pc(val(T)) + '</div></div>';
-    if (!fut) conta += '<p class="nota"><b>' + (mes && cam() === 'paga' && T.exc <= 0.5 ? 'A compra fica do tamanho do que a venda paga.' : T.exc > 0.5 ? 'São ' + mil(T.exc) + ' de compra acima do que a venda paga.' : 'A compra está ' + mil(-T.exc) + ' abaixo do que a venda paga.') + '</b> ' + (mes && cam() === 'paga' && T.exc > 0.5 ? 'É a compra que já foi feita e não volta. ' : '') + (S.loja === 'todas' && maior(por) ? 'Onde pesa mais: ' + maior(por) + '.' : '') + '</p>';
+    conta += '<div class="cs-res"><div><b>' + (fut ? 'Já usou da verba' : 'Compra dividida por venda') + '</b><span class="sub">' + (fut ? 'semana em andamento ou a vir' : (mes && cam() === 'm28' ? 'o alvo da rede é ' : 'o limite é ') + pc(lim)) + '</span></div><div class="cs-g ' + (val(T) > lim + 0.05 ? 'ruim' : '') + '">' + pc(val(T)) + '</div></div>';
+    if (!fut) conta += '<p class="nota"><b>' + (mes && cam() === 'paga' && T.exc <= 0.5 ? 'A compra fica do tamanho do que a venda paga.' : T.exc > 0.5 ? 'São ' + mil(T.exc) + ' de compra acima do que a venda paga.' : 'A compra está ' + mil(-T.exc) + ' abaixo do que a venda paga.') + '</b> ' + (mes && cam() === 'paga' && T.exc > 0.5 ? 'É a compra que já foi feita e não volta. ' : '') + (S.loja === 'todas' && !(mes && cam() === 'm28') && maior(por) ? 'Onde pesa mais: ' + maior(por) + '.' : '') + '</p>';
     conta += '</div>';
     // 2. loja a loja
     var topo = val(ord[0]) || 0; if (mes) ls.forEach(function (l) { var z = ritmoLoja(l[0]); if (z) topo = Math.max(topo, pcDe(z.verba, z.proj) || 0, pcDe(z.passo, z.proj) || 0, pcDe(z.paga, z.proj) || 0); });
-    var ext = mes && cam() === 'paga' ? ord.filter(function (g) { return g.v > lim + 0.05 && g.exc <= 0.5; }) : [], pre = mes && cam() === 'paga' ? ord.filter(function (g) { return g.exc > 0.5; }) : [], nm = function (xs) { return xs.map(function (g) { return esc(g.l[1]); }).join(', '); };
+    var ext = mes && cam() === 'paga' ? ord.filter(function (g) { return g.v > lim + 0.05 && g.exc <= 0.5; }) : [], pre = mes && cam() === 'paga' ? ord.filter(function (g) { return g.exc > 0.5; }) : mes && cam() === 'm28' ? ord.filter(function (g) { return g.v > lim + 0.05; }) : [], nm = function (xs) { return xs.map(function (g) { return esc(g.l[1]); }).join(', '); };
     var max = Math.max(lim * 1.25, topo) * 1.02, pas = ord.filter(function (g) { return val(g) > lim + 0.05; }).length;
     var ent = function (g) { return Math.max(0, g.compra - g.comp); }, totE = mes ? ord.reduce(function (a, g) { return a + ent(g); }, 0) : 0;
-    var lojas = '<div class="cs-box"><h4>' + (mes ? 'Onde cada loja fecha se ' + CAM[cam()] : fut ? 'Quanto cada loja já usou da verba' : 'Compra sobre venda de cada loja na semana') + '</h4><p class="nota" style="margin:0 0 8px">A linha marca ' + pc(lim) + '. ' + (pas ? pas + (pas === 1 ? ' loja passa' : ' lojas passam') + ' dela.' : 'Nenhuma loja passa dela.') + (ext.length ? ' Por extra já autorizado: ' + nm(ext) + '.' : '') + (pre.length ? ' Por compra já feita: ' + nm(pre) + '.' : '') + '</p>' +
-      (mes ? '<div class="cs-l cs-l4 cs-h"><span>Loja</span><span>' + (cam() === 'paga' ? 'Pode comprar' : 'Ainda compraria') + '</span><span>Fecha em</span></div>' : '') +
+    var lojas = '<div class="cs-box"><h4>' + (mes ? 'Onde cada loja fecha se ' + CAM[cam()] : fut ? 'Quanto cada loja já usou da verba' : 'Compra sobre venda de cada loja na semana') + '</h4><p class="nota" style="margin:0 0 8px">A linha marca ' + pc(lim) + '. ' + (pas ? pas + (pas === 1 ? ' loja passa' : ' lojas passam') + ' dela.' : 'Nenhuma loja passa dela.') + (ext.length ? ' Por extra já autorizado: ' + nm(ext) + '.' : '') + (pre.length ? ' Por compra já feita: ' + nm(pre) + '.' : '') + (mes && cam() === 'm28' ? ' Para compensar, as que ainda têm espaço param em ' + pc(teto28()) + '.' : '') + '</p>' +
+      (mes ? '<div class="cs-l cs-l4 cs-h"><span>Loja</span><span>' + (cam() === 'paga' || cam() === 'm28' ? 'Pode comprar' : 'Ainda compraria') + '</span><span>Fecha em</span></div>' : '') +
       ord.map(function (g) { return '<div class="cs-l' + (mes ? ' cs-l4' : '') + '"><span>' + esc(g.l[1]) + '</span>' + barra(val(g), lim, max) + (mes ? '<b' + (ent(g) < 0.5 ? ' class="ruim"' : '') + '>' + rs(ent(g)) + '</b>' : '') + '<b class="' + (val(g) > lim + 0.05 ? 'ruim' : '') + '">' + pc(val(g)) + '</b></div>'; }).join('') +
       (mes ? '<div class="cs-l cs-l4 cs-tt"><span>Total</span><span></span><b>' + rs(totE) + '</b><b class="' + (val(T) > lim + 0.05 ? 'ruim' : '') + '">' + pc(val(T)) + '</b></div><p class="nota">Valor em reais de hoje até o fim do mês, já descontado o que foi comprado.</p>' : '') + '</div>';
     // 3. por marca e por regional
@@ -451,9 +463,10 @@
     var tres = '';
     if (PL) {
       var M = ritmoTot(ritmoLinhas()), fim = dd(PL.mes.slice(0, 8) + ('0' + ultDia(PL.mes)).slice(-2)), cm = function (k, t, d) { var on = mes && cam() === k; return '<button type="button" data-cam="' + k + '" aria-pressed="' + on + '" class="cs-c' + (on ? ' on' : '') + '"><span class="cs-g">' + pc(pcDe(M[k], M.proj)) + '</span><span><b>' + t + '</b> ' + d + '<span class="seta">' + (on ? '✓ mostrando no gráfico acima' : 'ver como fica') + '</span></span></button>'; };
-      tres = '<div class="cs-box" style="margin-bottom:14px"><h4>Três caminhos até ' + fim + ' <span class="mudo" style="font-weight:600; font-size:12px">clique para ver como cada loja fecha</span></h4><div class="cs-3">' + cm('verba', 'Gastar a verba inteira.', M.verba > M.comp ? 'Entram mais ' + mil(M.verba - M.comp) + ' de compra.' : 'A verba já acabou.') +
+      tres = '<div class="cs-box" style="margin-bottom:14px"><h4>Quatro caminhos até ' + fim + ' <span class="mudo" style="font-weight:600; font-size:12px">clique para ver como cada loja fecha</span></h4><div class="cs-3">' + cm('verba', 'Gastar a verba inteira.', M.verba > M.comp ? 'Entram mais ' + mil(M.verba - M.comp) + ' de compra.' : 'A verba já acabou.') +
         cm('passo', 'Seguir no passo das compras até hoje.', 'Já comprou ' + mil(M.comp) + '.') +
-        cm('paga', 'Comprar só o que a venda paga.', 'São os ' + pc(M.pct) + (M.extra > 0.5 ? ' mais ' + mil(M.extra) + ' de extras já autorizados' : '') + '. ' + (M.cabe > 0.5 ? 'Cabem mais ' + mil(M.cabe) + '.' : 'Não cabe mais compra.')) + '</div>' +
+        cm('paga', 'Comprar só o que a venda paga.', 'São os ' + pc(M.pct) + (M.extra > 0.5 ? ' mais ' + mil(M.extra) + ' de extras já autorizados' : '') + '. ' + (M.cabe > 0.5 ? 'Cabem mais ' + mil(M.cabe) + '.' : 'Não cabe mais compra.')) +
+        cm('m28', 'Fechar a rede em ' + pc(ALVO28) + '.', (M.m28 - M.comp > 0.5 ? 'Cabem só mais ' + mil(M.m28 - M.comp) + ', ' + mil(M.paga - M.m28) + ' a menos que no caminho anterior.' : 'Não cabe mais compra.') + ' Os extras entram na conta.') + '</div>' +
         (M.passou.length ? '<p class="nota">' + esc(M.passou.map(function (z) { return z.l[1]; }).join(' e ')) + ' já ' + (M.passou.length === 1 ? 'passou' : 'passaram') + ' ' + mil(M.estouro) + ' do que a venda paga, e isso está na conta.' + (M.n > 1 ? ' O estudo do Ritmo desconta esse valor das outras lojas, por isso mostra ' + pc(pcDe(M.meta, M.proj)) + ' e ' + mil(M.meta - M.comp) + ' a comprar.' : '') + '</p>' : '') + '</div>';
     }
     h += '<div class="cs-2 cs-a">' + conta + lojas + '</div>';

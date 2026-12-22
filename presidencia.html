@@ -1756,7 +1756,7 @@ var PERGUNTAS = [
     ver: {v: 'gerencial', a: 'g-loja'}},
   {id: 'brinde', tema: 'contas', tipo: 'puxa', fonte: ['f1711', 'f0912p'], q: 'Quanto gastamos com brinde, aniversariante e marketing?',
     quando: function (C) { return C.temFolha; },
-    r: function (C) { var M = C.M, L = [['Despesas com Marketing', 'marketing'], ['Endomarketing', 'endomarketing'], ['Pacote Anúncios Ifood', 'anúncios do iFood']].map(function (x) { return {t: x[1], v: -M.cont(x[0])}; }), com = L.filter(function (x) { return x.v >= 1; });
+    r: function (C) { var M = C.M, L = [['Brinde aniversariante', 'brinde de aniversariante'], ['Despesas com Marketing', 'marketing'], ['Endomarketing', 'endomarketing'], ['Pacote Anúncios Ifood', 'anúncios do iFood']].map(function (x) { return {t: x[1], v: -M.cont(x[0])}; }), com = L.filter(function (x) { return x.v >= 1; });
       if (!com.length) return '<b>Nesta DRE, marketing, endomarketing e anúncios do iFood estão zerados ' + C.nm + '.</b> Se teve custo de brinde ou aniversariante, ele não está numa linha própria: saiba dizer onde entrou.';
       return '<b>' + cap(lst(com.map(function (x) { return x.t + ' ' + rsC(x.v); }))) + '</b> ' + C.nm + '.'; },
     ins: function () { return 'No planejamento de 09/12, o aniversariante apareceu custando R$ 50 mil por mês, com proposta de baixar pra R$ 25 mil.'; },

@@ -139,6 +139,7 @@
 
   /* ================= estado ================= */
   var C = null, CRO = null, ERRO = null, ERRCRO = null;
+  var PL = null, ERRPL = null, RT = null, ERRRT = null;   // ritmo da venda: plano do mês (banco do BI) e estudo 2027
   var S = { per: null, reg: 'todas', loja: 'todas' };
   var MAPA_DRE = { biggs01: 'Biggs 01', biggs02: 'Biggs 02', biggs03: 'Biggs 03', biggs04: 'Biggs 04', biggs05: 'Biggs 05', biggs06: 'Biggs 06', biggs07: 'Biggs 07 e Açaí', 'biggs08-09': 'Biggs 08 e 09', biggs10: 'Biggs 10', biggs11: 'Biggs 11', biggs12: 'Biggs 12', biggs13: 'Biggs 13', isaias01: 'Isaías 01', isaias02: 'Isaías 02', isaias03: 'Isaías 03', robs: 'Robs', mapoli: 'Mapoli' };
 
@@ -192,6 +193,11 @@
   var TAG = { crit: ['t-crit', '🔴 Crítico'], aten: ['t-aten', '🟠 Atenção'], ok: ['t-ok', '🟢 Dentro do orçamento'], pend: ['t-pend', '⚪ Pendente'] };
   function tag(st) { return '<span class="tag ' + TAG[st][0] + '">' + TAG[st][1] + '</span>'; }
   function recomenda(x) {
+    var rt = ritmoDaTela(x.id), sub = rt ? '<span class="sub' + (rt.sobra < 0.5 ? ' ruim' : '') + '">' + (rt.sobra < 0.5 ? 'ritmo: verba do mês acabou' : 'ritmo: cabe ' + rs(rt.sobra) + ' no mês') + '</span>' : '';
+    if (rt && rt.sobra < 0.5 && x.st === 'ok') return '<b>Com aprovação</b>' + sub;
+    return recomendaBase(x) + sub;
+  }
+  function recomendaBase(x) {
     if (x.st === 'crit') return '<b class="ruim">Bloquear</b><span class="sub">só com autorização</span>';
     if (x.st === 'aten') return '<b>Com aprovação</b><span class="sub">' + (x.foraV ? 'passou da verba' : 'passou de ' + pc(x.limCv)) + '</span>';
     if (x.st === 'ok') return '<b class="bom">Liberado</b>';
@@ -284,10 +290,104 @@
     return h;
   }
 
+  /* ================= ritmo da venda: a compra segue a venda esperada, não a meta ================= */
+  function ultDia(iso) { var d = new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7), 0)); return d.getUTCDate(); }
+  function mesNome(iso) { return ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][+iso.slice(5, 7) - 1]; }
+  // uma loja no plano do mês: venda projetada no ritmo atual, quanto ela paga de compra (CMV do mês + extras autorizados) e o que ainda cabe
+  function ritmoLoja(id) {
+    if (!PL) return null; var x = PL.lojas.filter(function (y) { return y.loja_id === id; })[0]; if (!x) return null;
+    var n = function (v) { return Number(v || 0); }, lanc = n(x.esta && x.esta.lancado) + n(x.proxima && x.proxima.lancado), dias = ultDia(PL.mes), hj = +PL.hoje.slice(8, 10);
+    var z = { id: id, venda: n(x.venda), proj: n(x.projecao), prevista: n(x.prevista), ritmo: n(x.ritmo) * 100, verba: n(x.verba), meta: n(x.meta), extra: n(x.extra), comp: n(x.comprado) + lanc, pct: n(x.pct) };
+    z.sobra = z.meta - z.comp; z.cabe = Math.max(0, z.sobra);
+    z.esta = Math.min(z.cabe, Math.max(0, n(x.esta && x.esta.cabe))); z.prox = Math.min(z.cabe - z.esta, Math.max(0, n(x.proxima && x.proxima.cabe)));
+    z.passo = z.verba > 0 ? n(x.comprado) / (z.verba / dias * hj) * z.verba : null;   // compra do mês se seguir no passo de hoje
+    z.st = z.sobra < 0.5 ? 'crit' : (ok(z.passo) && z.passo > z.meta + 0.5 ? 'aten' : 'ok');
+    return z;
+  }
+  // só cruza com a tabela do período quando o plano é do mesmo mês
+  function ritmoDaTela(id) { return PL && C && S.per && PL.mes.slice(0, 7) === anoMesPer(S.per) ? ritmoLoja(id) : null; }
+  function ritmoLinhas() {
+    return lojasF().map(function (l) { var z = ritmoLoja(l[0]); if (z) { z.l = l; z.reg = l[5]; } return z; }).filter(Boolean)
+      .sort(function (a, b) { return ORD[a.st] - ORD[b.st] || a.cabe / (a.proj || 1) - b.cabe / (b.proj || 1); });
+  }
+  function ritmoTot(zs) {
+    var t = {}; ['venda', 'proj', 'prevista', 'verba', 'meta', 'extra', 'comp', 'cabe', 'esta', 'prox', 'passo'].forEach(function (k) { t[k] = soma(zs, k); });
+    t.n = zs.length; t.passou = zs.filter(function (z) { return z.st === 'crit'; }); t.estouro = 0; t.passou.forEach(function (z) { t.estouro -= z.sobra; });
+    t.pct = zs.length ? zs[0].pct : null; t.exced = t.verba - t.meta; return t;
+  }
+  function pcDe(a, b) { return b > 0 ? a / b * 100 : null; }
+  function rotTrecho(p) { return p ? dd(p.de) + ' a ' + dd(p.ate) : ''; }
+  function decRitmo(z) {
+    if (z.st === 'crit') return '<b class="ruim">Só com autorização</b><span class="sub">passou ' + rs(-z.sobra) + '</span>';
+    if (z.st === 'aten') return '<b>Reduzir o passo</b><span class="sub">compra só o que cabe</span>';
+    return '<b class="bom">Dentro do ritmo</b>';
+  }
+  function blocoRitmo() {
+    var cab = '<div class="card" id="ritmo"><h3>Ritmo das vendas: quanto cada loja ainda pode comprar</h3>';
+    if (!PL) return cab + (ERRPL ? '<div class="erro">O plano pelo ritmo da venda não veio agora (' + esc(ERRPL) + '). <button type="button" class="btn claro" id="bRitmo">Tentar de novo</button></div>' : '<p class="mudo">Lendo o ritmo da venda ao vivo…</p>') + '</div>';
+    var zs = ritmoLinhas(), t = ritmoTot(zs), fim = dd(PL.mes.slice(0, 8) + ('0' + ultDia(PL.mes)).slice(-2)), lim = t.pct, cvV = pcDe(t.verba, t.proj), cvP = pcDe(t.passo, t.proj);
+    if (!zs.length) return cab + '<p class="mudo">Sem leitura do ritmo para este filtro.</p></div>';
+    var h = cab + '<p class="nota" style="margin:0 0 10px">A verba de ' + mesNome(PL.mes) + ' nasceu de uma venda de <b>' + rs(t.prevista) + '</b>. No ritmo atual, o mês fecha em <b>' + rs(t.proj) + '</b>. Este quadro refaz a compra pela venda que deve vir de verdade; vale para o mês inteiro, qualquer que seja o período escolhido acima.</p>';
+    h += '<div class="grid kpi-row">' +
+      kpi('Venda que o mês deve fechar', rs(t.proj), pc(pcDe(t.proj, t.prevista)) + ' da expectativa · já vendeu ' + rs(t.venda) + ' até ' + dd(PL.venda_ate), t.proj < t.prevista ? 'bad' : 'ok') +
+      kpi('Compra que essa venda paga', rs(t.meta), pc(lim) + ' da venda' + (t.extra > 0.5 ? ' + ' + rs(t.extra) + ' de extras autorizados' : '') + ' · verba original ' + rs(t.verba)) +
+      kpi('Compra/venda se gastar a verba toda', pc(cvV), (t.exced > 0 ? rs(t.exced) + ' a mais do que a venda paga' : 'dentro do que a venda paga') + ' · no passo de hoje, ' + pc(cvP), cvV > lim ? 'bad' : 'ok') +
+      kpi('Ainda cabe comprar até ' + fim, rs(t.cabe), t.passou.length ? t.passou.length + (t.passou.length === 1 ? ' loja já passou' : ' lojas já passaram') + ' (' + rs(t.estouro) + '): ' + esc(t.passou.map(function (z) { return z.l[1]; }).join(', ')) : 'nenhuma loja passou', t.cabe < 1 ? 'bad' : '') + '</div>';
+    var th = function (a) { return a.map(function (c, i) { return '<th' + (i && i < a.length - 1 ? ' class="num"' : '') + '>' + c + '</th>'; }).join(''); };
+    var cel = function (z) { var a = pcDe(z.verba, z.proj), b = pcDe(z.passo, z.proj);
+      return '<td class="num">' + rs(z.proj) + '<span class="sub">' + pc(pcDe(z.proj, z.prevista)) + ' da expectativa</span></td><td class="num">' + rs(z.meta) + '<span class="sub">verba ' + rs(z.verba) + '</span></td><td class="num">' + rs(z.comp) + '</td><td class="num ' + (z.cabe < 0.5 ? 'ruim' : '') + '"><b>' + rs(z.cabe) + '</b></td>' +
+        '<td class="num">' + (PL.esta.dias > 0 ? rs(z.esta) : '—') + '</td>' + (PL.proxima ? '<td class="num">' + rs(z.prox) + '</td>' : '') + '<td class="num ' + (a > lim ? 'ruim' : '') + '">' + pc(a) + '</td><td class="num ' + (b > lim ? 'ruim' : '') + '">' + pc(b) + '</td>'; };
+    var lin = zs.map(function (z) { return '<tr><td><b>' + esc(z.l[1]) + '</b> <span class="tag ' + TAG[z.st][0] + '">' + TAG[z.st][1].slice(0, 2) + '</span><span class="sub">' + esc(z.reg) + '</span></td>' + cel(z) + '<td>' + decRitmo(z) + '</td></tr>'; }).join('');
+    var rod = '';
+    if (S.loja === 'todas' && S.reg === 'todas') rod += ['Felipe', 'Maikon'].map(function (g) { var q = ritmoTot(zs.filter(function (z) { return z.reg === g; })); return '<tr><td>Carteira ' + g + '</td>' + cel(q) + '<td></td></tr>'; }).join('');
+    rod += '<tr><td>Total (' + t.n + (t.n === 1 ? ' loja' : ' lojas') + ')</td>' + cel(t) + '<td></td></tr>';
+    h += '<div class="table-scroll" style="margin-top:12px"><table class="compacta"><thead><tr>' + th(['Loja', 'Venda esperada', 'Pode comprar', 'Já comprou', 'Ainda cabe', rotTrecho(PL.esta)].concat(PL.proxima ? [rotTrecho(PL.proxima)] : [], ['Com a verba toda', 'No passo de hoje', 'Decisão'])) + '</tr></thead><tbody>' + lin + '</tbody><tfoot>' + rod + '</tfoot></table></div>';
+    h += '<p class="nota"><b>Pode comprar</b> = ' + pc(lim) + ' da venda esperada mais os extras autorizados. <b>Ainda cabe</b> = pode comprar − já comprou e lançado; loja que passou não tira das outras. <b>Com a verba toda</b> e <b>No passo de hoje</b> são compra sobre venda no mês, não CMV. 🔴 já comprou tudo o que a venda paga · 🟠 ainda cabe, mas no passo de hoje passa · 🟢 no passo certo. ' +
+      'Este quadro não muda o status da central de cobrança, que segue a verba e a régua de ' + pc(REGUA_DEZ26) + '. Lido ao vivo em ' + esc(PL.lido) + ', com venda até ' + dd(PL.venda_ate) + '; os outros quadros têm dados até ' + dd(C.ate) + '. É recomendação do financeiro: nada é bloqueado no ERP.</p></div>';
+    return h;
+  }
+  function fraseRitmo(id) {
+    var z = ritmoDaTela(id); if (!z) return '';
+    return '<p class="nota">📉 <b>Ritmo da venda:</b> deve fechar o mês com ' + rs(z.proj) + ' (' + pc(pcDe(z.proj, z.prevista)) + ' da expectativa). ' + (z.sobra < 0.5 ? '<b class="ruim">Já comprou ' + rs(-z.sobra) + ' além do que essa venda paga.</b>' : 'Ainda cabem <b>' + rs(z.cabe) + '</b> de compra no mês.') + '</p>';
+  }
+  function kpisRitmo() {
+    var t = ritmoTot(ritmoLinhas()), v = pcDe(t.verba, t.proj), p = pcDe(t.proj, t.prevista); if (!t.n) return null;
+    return { t: t, k: [
+      { s: sFat(p), l: 'Venda que o mês deve fechar', v: rs(t.proj), d: pc(p) + ' da expectativa de ' + rs(t.prevista) },
+      { s: sCv(v, t.pct), l: 'Compra/venda se gastar a verba toda', v: pc(v), d: 'limite ' + pc(t.pct) + ' · no passo de hoje ' + pc(pcDe(t.passo, t.proj)) },
+      { s: t.passou.length ? 'r' : 'g', l: 'Ainda cabe comprar no mês', v: rs(t.cabe), d: t.passou.length ? 'já passaram: ' + t.passou.map(function (z) { return z.l[1] + ' ' + rs(-z.sobra); }).join(' · ') : 'nenhuma loja passou' }] };
+  }
+  function apresRitmo() {
+    var o = PL && kpisRitmo(); if (!o) return '';
+    return '<div class="ap-sec">Ritmo das vendas · ' + mesNome(PL.mes) + ', venda até ' + dd(PL.venda_ate) + '</div><div class="ap-grid">' + o.k.map(function (k) { return '<div class="ap-k s-' + k.s + '"><div class="l">' + SIG[k.s] + ' ' + esc(k.l) + '</div><div class="v">' + k.v + '</div><div class="d">' + esc(k.d) + '</div></div>'; }).join('') + '</div>';
+  }
+  function textoRitmo(R) {
+    var o = PL && kpisRitmo(); if (!o) { R.push(''); return; }
+    R.push('📉 RITMO DAS VENDAS — ' + mesNome(PL.mes).toUpperCase() + ' (venda até ' + dd(PL.venda_ate) + ')'); o.k.forEach(function (k) { R.push(SIG[k.s] + ' ' + k.l + ': ' + k.v); R.push('↳ ' + k.d); });
+    R.push('Ainda cabe por loja: ' + ritmoLinhas().map(function (z) { return z.l[1] + ' ' + (z.sobra < 0.5 ? 'passou ' + rs(-z.sobra) : rs(z.cabe)); }).join(' · ')); R.push('');
+  }
+  function bloco2027() {
+    var cab = '<div class="card"><h3>1º trimestre de 2027: verba de compras pela venda esperada</h3>';
+    if (!RT) return cab + (ERRRT ? '<div class="erro">Não consegui ler o estudo do ritmo agora (' + esc(ERRRT) + ').</div>' : '<p class="mudo">Lendo o estudo do ritmo…</p>') + '</div>';
+    var ls = lojasF().filter(function (l) { return RT.esp[l[0]]; }), m27 = PAR.cmv27 / 100, tot3 = [0, 0, 0, 0];
+    var lin = [0, 1, 2].map(function (m) {
+      var e = 0, b = 0, p = RT.passo[m]; ls.forEach(function (l) { e += RT.esp[l[0]][m]; b += RT.br[l[0]][m]; }); tot3[0] += e; tot3[1] += b; tot3[2] += e * m27; tot3[3] += e * p;
+      return '<tr><td>' + ['Janeiro', 'Fevereiro', 'Março'][m] + '</td><td class="num">' + rs(e) + '</td><td class="num">' + rs(b) + '</td><td class="num"><b>' + rs(e * m27) + '</b></td><td class="num">' + rs(e * p) + '<span class="sub">a ' + pc(p * 100) + '</span></td><td class="num">' + rsS(e * (p - m27)) + '</td></tr>'; }).join('');
+    var h = cab + '<div class="table-scroll"><table class="compacta"><thead><tr><th>Mês</th><th class="num">Venda esperada</th><th class="num">Meta bronze</th><th class="num">Verba a ' + pc(PAR.cmv27) + ' (meta da presidência)</th><th class="num">Verba nos degraus do estudo</th><th class="num">Diferença</th></tr></thead><tbody>' + lin + '</tbody><tfoot><tr><td>1º trimestre</td><td class="num">' + rs(tot3[0]) + '</td><td class="num">' + rs(tot3[1]) + '</td><td class="num">' + rs(tot3[2]) + '</td><td class="num">' + rs(tot3[3]) + '</td><td class="num">' + rsS(tot3[3] - tot3[2]) + '</td></tr></tfoot></table></div>';
+    var tr = [[0, 3], [3, 10]], T = [0, 0, 0, 0], jl = ls.map(function (l) {
+      var w = RT.w[l[0]], e = RT.esp[l[0]][0], s = 0, v; for (var i = 0; i < 31; i++) s += w[i];
+      v = tr.map(function (q) { var a = 0; for (var i = q[0]; i < q[1]; i++) a += w[i]; return s ? e * a / s : 0; }); T[0] += e; T[1] += e * m27; T[2] += v[0] * m27; T[3] += v[1] * m27;
+      return '<tr><td><b>' + esc(l[1]) + '</b><span class="sub">' + esc(l[5]) + '</span></td><td class="num">' + rs(e) + '</td><td class="num">' + rs(e * m27) + '</td><td class="num">' + rs(v[0] * m27) + '</td><td class="num">' + rs(v[1] * m27) + '</td></tr>'; }).join('');
+    h += '<details style="margin-top:12px"' + (S.jan ? ' open' : '') + ' id="dJan"><summary style="cursor:pointer; font-weight:700; font-size:13px">Janeiro loja a loja, com as duas primeiras semanas</summary><div class="table-scroll" style="margin-top:8px"><table class="compacta"><thead><tr><th>Loja</th><th class="num">Venda esperada em janeiro</th><th class="num">Verba do mês a ' + pc(PAR.cmv27) + '</th><th class="num">Verba de 01 a 03/01</th><th class="num">Verba de 04 a 10/01</th></tr></thead><tbody>' + jl + '</tbody><tfoot><tr><td>Total (' + ls.length + ')</td>' + T.map(function (x) { return '<td class="num">' + rs(x) + '</td>'; }).join('') + '</tr></tfoot></table></div></details>';
+    return h + '<p class="nota">A partir de 01/01/2027 a verba de compra sai da <b>venda esperada</b>; a meta bronze fica para venda e prêmio (decisão de 22/12). O controle deste painel usa <b>' + pc(PAR.cmv27) + '</b>, a meta de CMV da presidência, que pode ser alterada na Governança. Os degraus do estudo (' + [0, 1, 2].map(function (m) { return pc(RT.passo[m] * 100); }).join(', ') + ' e ' + pc(RT.passo[3] * 100) + ' a partir de abril) aparecem só para comparar. As semanas usam o peso de cada dia de cada loja, já com feriados. Fonte: estudo Ritmo da venda e régua de 2027' + (RT.estudo ? ', de ' + esc(RT.estudo) : '') + '.</p></div>';
+  }
+
   function chaveT(id) { return S.per + '|' + id; }
   function blocoCobranca(xs) {
     var alvo = xs.filter(function (x) { return x.st === 'crit' || x.st === 'aten'; });
     var h = '<div class="card"><div class="section-head"><h3 style="margin:0">Central de cobrança · ' + esc(rotPer(S.per)) + '</h3><span class="section-sub">Quem cobrar, quanto passou e o que precisa de autorização. A tratativa fica gravada neste navegador; use Exportar/Importar para levar a outro computador.</span></div>';
+    var soRt = xs.filter(function (x) { var z = ritmoDaTela(x.id); return z && z.sobra < 0.5 && alvo.indexOf(x) < 0; });
+    if (soRt.length) h += '<p class="nota">⚠ Dentro dos limites do período, mas já sem verba do mês pelo ritmo da venda: <b>' + soRt.map(function (x) { return esc(x.l[1]); }).join(', ') + '</b>.</p>';
     if (!alvo.length) return h + '<p class="mudo">Nenhuma loja fora dos limites neste período e filtro.</p></div>';
     alvo.forEach(function (x) {
       var tr = TRAT[chaveT(x.id)] || {};
@@ -295,6 +395,7 @@
         (x.foraV ? '<b class="ruim">' + rs(x.desv) + '</b> acima da verba · ' : '') + (x.foraC ? '<b class="ruim">' + pc(x.cv) + '</b> sobre vendas (limite ' + pc(x.limCv) + ', ' + rs(x.excCv) + ' acima)' : pc(x.cv) + ' sobre vendas') +
         (x.aut > 0.5 ? ' · <b>' + rs(x.aut) + '</b> esperando decisão' : '') + '</div></div>' +
         (x.foraV ? '<p class="nota">⚠ Compra fora do orçamento: nova compra precisa de <b>autorização excepcional</b> do financeiro.</p>' : '') +
+        fraseRitmo(x.id) +
         '<div class="cob-form" data-trat="' + esc(x.id) + '"><label>Justificativa do desvio<textarea data-k="just">' + esc(tr.just || '') + '</textarea></label>' +
         '<label>Responsável<input data-k="resp" value="' + esc(tr.resp || '') + '" placeholder="quem regulariza"></label>' +
         '<label>Prazo de regularização<input type="date" data-k="prazo" value="' + esc(tr.prazo || '') + '"></label>' +
@@ -392,7 +493,8 @@
       '<li>🟢 <b>Dentro dos dois limites:</b> ' + (ok_.length ? ok_.sort(function (a, b) { return a.cv - b.cv; }).map(function (x) { return esc(x.l[1]) + ' ' + pc(x.cv); }).join(' · ') : 'nenhuma') + '</li></ul></div></div>';
     if (o.regs.length) h += '<div class="ap-sec">Por regional</div><div class="ap-grid">' + o.regs.map(function (g) { return '<div class="ap-k s-' + g.s + '"><div class="l">' + SIG[g.s] + ' ' + g.r + ' · ' + g.t.n + ' lojas</div><div class="v">' + pc(g.t.cv) + '</div><div class="d">desvio ' + rsS(g.t.desv) + ' · ' + g.t.crit + ' 🔴 ' + (g.crit.length ? '(' + esc(g.crit.join(', ')) + ')' : '') + ' · ' + g.t.aten + ' 🟠 · ' + g.ok.length + ' 🟢</div></div>'; }).join('') + '</div>';
     if (o.mes) { var m = o.mes; h += '<div class="ap-sec">Dezembro até ' + dd(C.ate) + '</div><div class="ap-grid"><div class="ap-k s-' + m.s + '"><div class="l">' + SIG[m.s] + ' Compras sobre vendas</div><div class="v">' + pc(m.t.cv) + '</div><div class="d">limite ' + pc(limCv('m')) + '</div></div><div class="ap-k s-' + sDesv(m.t.desv) + '"><div class="l">' + SIG[sDesv(m.t.desv)] + ' Comprado × verba até ' + dd(C.ate) + '</div><div class="v">' + rs(m.t.comp) + '</div><div class="d">verba ' + rs(m.t.lim) + ' · ' + rsS(m.t.desv) + ' (' + pcS(m.t.desvP) + ')</div></div><div class="ap-k s-' + (m.crit.length ? 'r' : 'g') + '"><div class="l">' + SIG[m.crit.length ? 'r' : 'g'] + ' Críticas no acumulado</div><div class="v">' + m.crit.length + '</div><div class="d">' + esc(m.crit.join(', ') || 'nenhuma') + ' · saldo do mês ' + rsS(m.t.saldo) + '</div></div></div>'; }
-    h += '<div class="ap-sec">Encaminhamentos</div><ol class="ap-list" style="list-style:decimal; padding-left:20px"><li>Regionais justificam os desvios das lojas críticas, com responsável e prazo de regularização.</li><li>Financeiro decide as compras esperando autorização' + (t.aut > 0.5 ? ' (' + rs(t.aut) + ')' : '') + '.</li><li>Compras das lojas críticas condicionadas à liberação do financeiro.</li><li>Sem bloqueio no ERP: é recomendação do financeiro.</li></ol>';
+    h += apresRitmo();
+    h += '<div class="ap-sec">Encaminhamentos</div><ol class="ap-list" style="list-style:decimal; padding-left:20px"><li>Regionais justificam os desvios das lojas críticas, com responsável e prazo de regularização.</li><li>Financeiro decide as compras esperando autorização' + (t.aut > 0.5 ? ' (' + rs(t.aut) + ')' : '') + '.</li><li>Compras das lojas críticas condicionadas à liberação do financeiro.</li>' + (PL ? '<li>Compra até o fim do mês limitada ao que a venda esperada paga, loja a loja.</li>' : '') + '<li>Sem bloqueio no ERP: é recomendação do financeiro.</li></ol>';
     h += '<p class="nota"><b>Leitura:</b> compras sobre vendas não é CMV; o CMV real só sai com o estoque contado. No total da rede o desvio se compensa entre lojas: as críticas somam ' + rsS(cmvSoma(cr)) + ' acima da verba. 🔴 acima do limite (compras/vendas mais de 2 p.p. acima) · 🟠 até 2 p.p. acima ou um limite rompido · 🟢 dentro.</p></div>';
     return h;
   }
@@ -436,6 +538,7 @@
     R.push('🟢 DENTRO DOS DOIS LIMITES: ' + (okk.length ? okk.map(function (x) { return x.l[1] + ' ' + pc(x.cv); }).join(' · ') : 'nenhuma')); R.push('');
     if (o.regs.length) { R.push('👥 POR REGIONAL'); o.regs.forEach(function (g) { R.push(SIG[g.s] + ' ' + g.r + ' (' + g.t.n + ' lojas): ' + pc(g.t.cv) + ' sobre vendas | desvio ' + rsS(g.t.desv) + ' | ' + g.t.crit + (g.t.crit === 1 ? ' crítica' : ' críticas') + (g.crit.length ? ' (' + g.crit.join(', ') + ')' : '') + ', ' + g.t.aten + ' atenção, ' + g.ok.length + ' dentro'); }); R.push(''); }
     if (o.mes) { var m = o.mes; R.push('📅 DEZEMBRO ATÉ ' + dd(C.ate)); R.push(SIG[m.s] + ' Compras sobre vendas: ' + pc(m.t.cv) + ' (limite ' + pc(limCv('m')) + ')'); R.push(SIG[sDesv(m.t.desv)] + ' Comprado ' + rs(m.t.comp) + ' × verba ' + rs(m.t.lim) + ' até ' + dd(C.ate) + ' → ' + rsS(m.t.desv) + ' (' + pcS(m.t.desvP) + ')'); R.push((m.crit.length ? '🔴 ' : '🟢 ') + m.crit.length + ' críticas no acumulado' + (m.crit.length ? ': ' + m.crit.join(', ') : '')); R.push(''); }
+    textoRitmo(R);
     R.push('✅ ENCAMINHAMENTOS'); R.push('1. Regionais justificam os desvios das críticas, com responsável e prazo.'); R.push('2. Financeiro decide as compras esperando autorização' + (t.aut > 0.5 ? ' (' + rs(t.aut) + ')' : '') + '.'); R.push('3. Compras das críticas condicionadas à liberação do financeiro.'); R.push('4. Sem bloqueio no ERP: recomendação do financeiro.'); R.push('');
     R.push('Fonte: BI Teknisa ao vivo, lido em ' + C.lido + '. Compras sobre vendas não é CMV.');
     return R.join('\n');
@@ -459,14 +562,15 @@
         if (tr.just || tr.resp || tr.prazo) R.push('   Tratativa: ' + (tr.st || 'Aberta') + (tr.resp ? ' · resp. ' + tr.resp : '') + (tr.prazo ? ' · prazo ' + dd(tr.prazo) + '/' + tr.prazo.slice(0, 4) : '') + (tr.just ? ' · ' + tr.just : ''));
       });
     });
+    R.push(''); textoRitmo(R); R.pop();
     R.push(''); R.push('Fonte: BI Teknisa ao vivo, lido em ' + (C.lido || '') + '. Status é recomendação; nenhum bloqueio no ERP sem autorização.');
     return R.join('\n');
   }
   function baixa(nome, txt, tipo) { var b = new Blob([txt], { type: tipo }); var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
   function csv() {
     var xs = linhas(S.per), n2 = function (x) { return ok(x) ? x.toFixed(2).replace('.', ',') : ''; };
-    var L = [['Período', 'Loja', 'Regional', 'Expectativa faturamento', 'Faturamento realizado', 'Verba', 'Limite de compras', 'Compras realizadas', 'Compras programadas', 'Esperando decisão', 'Compras s/ vendas %', 'Desvio R$', 'Desvio %', 'Saldo', 'Status', 'Justificativa', 'Responsável', 'Prazo', 'Status tratativa'].join(';')];
-    xs.forEach(function (x) { var tr = TRAT[chaveT(x.id)] || {}; L.push([rotPer(S.per), nomeL(x.l), x.reg, n2(x.prev), n2(x.real), n2(x.verba), n2(x.lim), n2(x.comp), n2(x.prog), n2(x.aut), n2(x.cv), n2(x.desv), n2(x.desvP), n2(x.saldo), TAG[x.st][1].slice(3), (tr.just || '').replace(/[;\n]/g, ' '), tr.resp || '', tr.prazo || '', tr.st || ''].join(';')); });
+    var L = [['Período', 'Loja', 'Regional', 'Expectativa faturamento', 'Faturamento realizado', 'Verba', 'Limite de compras', 'Compras realizadas', 'Compras programadas', 'Esperando decisão', 'Compras s/ vendas %', 'Desvio R$', 'Desvio %', 'Saldo', 'Status', 'Justificativa', 'Responsável', 'Prazo', 'Status tratativa', 'Ritmo: venda esperada no mês', 'Ritmo: pode comprar no mês', 'Ritmo: comprado até hoje', 'Ritmo: cabe até o fim do mês'].join(';')];
+    xs.forEach(function (x) { var tr = TRAT[chaveT(x.id)] || {}; L.push([rotPer(S.per), nomeL(x.l), x.reg, n2(x.prev), n2(x.real), n2(x.verba), n2(x.lim), n2(x.comp), n2(x.prog), n2(x.aut), n2(x.cv), n2(x.desv), n2(x.desvP), n2(x.saldo), TAG[x.st][1].slice(3), (tr.just || '').replace(/[;\n]/g, ' '), tr.resp || '', tr.prazo || '', tr.st || ''].concat(function (z) { return z ? [n2(z.proj), n2(z.meta), n2(z.comp), n2(z.sobra)] : ['', '', '', '']; }(ritmoDaTela(x.id))).join(';')); });
     baixa('cmv-controle-financeiro-' + S.per + '.csv', '\ufeff' + L.join('\r\n'), 'text/csv;charset=utf-8');
   }
 
@@ -477,7 +581,7 @@
     if (!C) return;
     var xs = linhas(S.per), t = tot(xs);
     app.innerHTML = '<div class="section-head"><h2>CMV | Controle Financeiro</h2><span class="section-sub">Controle orçamentário de compras, cobrança dos gerentes regionais e liberação pelo financeiro. BI Teknisa ao vivo, lido em ' + esc(C.lido) + ' · dados até ' + dd(C.ate) + '.</span></div>' +
-      blocoFiltros() + (S.apres ? blocoApres() : blocoAlerta(xs, t) + blocoKpis(xs, t) + blocoTabela(xs, t) + blocoSemanas() + blocoCobranca(xs) + blocoRegional(S.per) + blocoD1() + blocoGovernanca());
+      blocoFiltros() + (S.apres ? blocoApres() : blocoAlerta(xs, t) + blocoKpis(xs, t) + blocoRitmo() + blocoTabela(xs, t) + blocoSemanas() + blocoCobranca(xs) + blocoRegional(S.per) + blocoD1() + bloco2027() + blocoGovernanca());
     liga();
   }
   function liga() {
@@ -486,7 +590,7 @@
     q('fLoja').onchange = function () { S.loja = this.value; render(); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-reg]'), function (b) { b.onclick = function () { S.reg = b.getAttribute('data-reg'); S.loja = 'todas'; render(); }; });
     q('bResumo').onclick = function () { q('dlgT').textContent = 'Resumo das cobranças · ' + rotPer(S.per); q('dlgP').textContent = textoResumo(); q('dlg').showModal(); };
-    q('bCsv').onclick = csv;
+    q('bCsv').onclick = csv; if (q('bRitmo')) q('bRitmo').onclick = function () { ERRPL = null; render(); carregaRitmo(); }; if (q('dJan')) q('dJan').ontoggle = function () { S.jan = this.open; };
     Array.prototype.forEach.call(document.querySelectorAll('li[data-det]'), function (li) { li.onclick = function (e) { if (e.target.closest && e.target.closest('[data-nao]')) return; var id = li.getAttribute('data-det'); S.det = S.det === id ? null : id; render(); var el = document.querySelector('li[data-det="' + id + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-semb]'), function (b) { b.onclick = function () { S.semB = +b.getAttribute('data-semb'); var y = window.scrollY; render(); window.scrollTo(0, y); }; });
     q('bApres').onclick = function () { S.apres = !S.apres; render(); };
@@ -523,8 +627,22 @@
     fetch(SB.url + '/rest/v1/rpc/painel_cro_aberto', { method: 'POST', headers: { apikey: SB.chave, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ p_secao: 'tudo' }) })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (o) { CRO = o; }).catch(function (e) { ERRCRO = e.message || String(e); }).then(function () { if (C) render(); });
   }
-  window.__cmvfin = { linhas: function (p) { return linhas(p || S.per); }, tot: function (p) { return tot(linhas(p || S.per)); }, S: S };
+  // plano do mês pelo ritmo: a mesma leitura aberta que o BI Teknisa usa no "plano de reajuste das compras" (até 3 tentativas: o banco às vezes está cheio)
+  var SBQ = { url: 'https://fvzgtclveqiuhznzftsw.supabase.co', chave: 'sb_publishable_49AZ7sPVe5wPTtrS4Fgfsw_RyAQYtDI' };
+  function lePlano(n) {
+    return fetch(SBQ.url + '/rest/v1/rpc/rede_cmv_plano_reajuste', { method: 'POST', headers: { apikey: SBQ.chave, 'Content-Type': 'application/json', Accept: 'application/json' }, body: '{}' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (o) { if (!o || !o.lojas || !o.lojas.length || !o.esta) throw new Error('veio vazio'); return o; })
+      .catch(function (e) { if (n >= 3) throw e; return new Promise(function (ok_) { setTimeout(ok_, 1500 * n); }).then(function () { return lePlano(n + 1); }); });
+  }
+  function carregaRitmo() {
+    ERRPL = ERRRT = null;
+    lePlano(1).then(function (o) { PL = o; }).catch(function (e) { ERRPL = e.message || String(e); }).then(function () { if (C) render(); });
+    fetch('api/ritmo?t=' + Date.now()).then(function (r) { return r.json(); }).then(function (o) { if (o.erro) throw new Error(o.erro); RT = o; }).catch(function (e) { ERRRT = e.message || String(e); }).then(function () { if (C) render(); });
+  }
+  window.__cmvfin = { ritmo: function () { return ritmoTot(ritmoLinhas()); }, linhas: function (p) { return linhas(p || S.per); }, tot: function (p) { return tot(linhas(p || S.per)); }, S: S };
   carrega();
+  carregaRitmo();
 })();
 </script>
 </body>
